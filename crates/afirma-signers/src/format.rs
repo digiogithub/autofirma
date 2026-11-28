@@ -1,6 +1,6 @@
 //! Format names and dispatch, like `AOSignerFactory`.
 
-use crate::{cades, pades, xades, CounterSignTarget};
+use crate::{cades, facturae, pades, xades, CounterSignTarget};
 use afirma_core::{mime, Error, ExtraParams, Result, SignatureAlgorithm, SignerKey};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -77,7 +77,7 @@ impl SignFormat {
         if data.starts_with(b"%PDF-") {
             Self::Pades
         } else if mime::is_xml(data) {
-            if is_facturae_document(data) {
+            if facturae::is_invoice(data) {
                 Self::FacturaE
             } else {
                 Self::Xades
@@ -92,6 +92,9 @@ impl SignFormat {
         if cades::is_cades(data) {
             return Some(Self::Cades);
         }
+        if facturae::is_signed_invoice(data) {
+            return Some(Self::FacturaE);
+        }
         if xades::is_xades(data) {
             return Some(Self::Xades);
         }
@@ -100,11 +103,6 @@ impl SignFormat {
         }
         None
     }
-}
-
-fn is_facturae_document(data: &[u8]) -> bool {
-    let head = String::from_utf8_lossy(&data[..data.len().min(4096)]);
-    head.contains("Facturae") && head.contains("FileHeader")
 }
 
 fn unsupported(f: SignFormat) -> Error {
@@ -116,6 +114,8 @@ pub fn sign(format: SignFormat, data: &[u8], key: &dyn SignerKey, algo: Signatur
         SignFormat::Cades => cades::sign(data, key, algo, params),
         SignFormat::Pades => pades::sign(data, key, algo, params),
         SignFormat::Xades => xades::sign(data, key, algo, params),
+        SignFormat::FacturaE => facturae::sign(data, key, algo, params),
+        SignFormat::Pkcs1 => key.sign(algo.digest, data),
         other => Err(unsupported(other)),
     }
 }

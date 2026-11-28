@@ -77,7 +77,7 @@ impl AdesPolicy {
             .map(str::to_string);
         let hash_algorithm = params
             .get_trimmed("policyIdentifierHashAlgorithm")
-            .map(|a| DigestAlgorithm::parse(a))
+            .map(DigestAlgorithm::parse)
             .transpose()?;
         if let Some(h) = &hash {
             if hash_algorithm.is_none() {

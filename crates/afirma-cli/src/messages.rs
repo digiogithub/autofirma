@@ -11,7 +11,6 @@ pub const SIGN_ERROR: &str = "Error en la operacion de firma: %0";
 pub const UNKNOWN_PARAM: &str = "No se reconoce el parametro %0";
 pub const DUPLICATED_PARAM: &str = "Parametro duplicado: %0";
 pub const ALIAS_FILTER_EXCLUSIVE: &str = "Las opciones '-alias' y '-filter' son excluyentes";
-pub const USE_HELP: &str = "Utilice \"%0 cmd -help\" para ver la sintaxis del comando \"cmd\"";
 pub const UNSUPPORTED_FORMAT: &str = "Formato de firma no soportado: %0";
 pub const NO_INPUT: &str = "No se ha especificado un fichero de entrada";
 pub const UNKNOWN_STORE: &str = "Tipo de almacen desconocido: %0";

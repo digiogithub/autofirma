@@ -142,6 +142,29 @@ Priority legend:
 3. **No Java Preferences store:** configuration lives in our own file; names mirror the original keys.
 4. **Server config:** besides `clienteafirma.config.path`-style directory, environment variables
    are accepted (Docker).
-5. **Quirks** of the original server (ERR-14 shape, missing batch `format` -> 500, serial
+5. **Times are written in UTC**: XAdES `SigningTime` uses `Z`, PAdES `/M` uses `+00'00'`
+   (the original uses the local offset). Same instant, different textual form.
+6. **PAdES** does not add the ESIC developer extension nor the XMP sign history, and does not
+   reuse an existing empty signature field (`signatureField` creates a new field); obfuscation
+   of identifiers in the visible text (`obfuscateCertText`) is not applied yet.
+7. **Quirks** of the original server (ERR-14 shape, missing batch `format` -> 500, serial
    result quirk) are reproduced where a client could depend on them; each is listed in
    `reference/server.md` and covered by a test.
+
+## Implementation status
+
+Updated at each milestone. "Verified" means checked by `tests/interop` against the official
+AutoFirma 1.9 jar (Java verifies our output, Java and Rust multisign each other's output) and,
+for PDF, by poppler `pdfsig`.
+
+| Area | Status |
+|---|---|
+| CAdES sign explicit/implicit, SHA-1/256/384/512, policy, cosign, countersign tree/leafs | Done, verified (13 checks) |
+| PAdES sign/cosign, ETSI.CAdES.detached and adbe.pkcs7.detached, visible text, policy | Done, verified (21 checks) |
+| XAdES enveloping/detached/enveloped, cosign, countersign tree/leafs, policy, place, roles | Done, verified (28 checks) |
+| FacturaE 3.1/3.0 | Done, verified (5 checks) |
+| NONE (PKCS#1) | Done |
+| Verification (integrity of CAdES/PAdES/XAdES/FacturaE) | Done, validates the Java golden signatures |
+| Pre/post (triphase) split for CAdES, PAdES, XAdES, FacturaE | Done in the signers; protocol in M3 |
+| PKCS#12 keystore | Done |
+| CLI (`sign`, `cosign`, `countersign`, `listaliases`, `verify`) | Done for PKCS#12; filters and other stores in M2/M4 |

@@ -239,8 +239,20 @@ fn list_aliases(args: &Args) -> Result<String, CliError> {
 fn verify(args: &Args) -> Result<String, CliError> {
     let input = args.get("-i").ok_or(messages::NO_INPUT)?;
     let data = std::fs::read(input).map_err(|_| fmt(messages::INPUT_NOT_FOUND, &[input]))?;
-    match SignFormat::detect_signature(&data) {
-        Some(_) => Ok("Firma valida".to_string()),
-        None => Err("Los datos proporcionados no son una firma electrónica reconocida".into()),
+    let report = afirma_signers::verify::verify(&data, None).map_err(|e| match e {
+        afirma_core::Error::InvalidSignature(m) => CliError(m),
+        other => CliError(other.to_string()),
+    })?;
+    if report.is_valid() {
+        return Ok("Firma valida".to_string());
     }
+    let reason = report
+        .signers
+        .iter()
+        .find_map(|s| match &s.validity {
+            afirma_signers::verify::Validity::Invalid(r) => Some(r.clone()),
+            _ => None,
+        })
+        .unwrap_or_default();
+    Err(format!("Firma no valida: {reason}").into())
 }

@@ -2,11 +2,13 @@
 
 pub(crate) mod asn1;
 pub mod cades;
+pub mod facturae;
 pub mod format;
 pub mod pades;
 
 pub use format::SignFormat;
 pub mod policy;
+pub mod verify;
 pub mod xades;
 pub mod xml;
 

@@ -49,7 +49,7 @@ impl CadesConfig {
             DigestAlgorithm::Sha1 => p.get_bool_or("signingCertificateV2", false),
             _ => true,
         };
-        let content_hint = p.get("includeContentHintAttribute").map_or(true, |v| !v.trim().eq_ignore_ascii_case("false"));
+        let content_hint = p.get("includeContentHintAttribute").is_none_or(|v| !v.trim().eq_ignore_ascii_case("false"));
         let mime_type_attribute = if p.get_bool_or("includeMimeTypeAttribute", false) {
             Some(
                 p.get_trimmed("mimeType")
@@ -80,7 +80,7 @@ impl CadesConfig {
                 .get_bool_or("doNotIncludePolicyOnSigningCertificate", false),
             include_signing_time: p
                 .get("includeSigningTimeAttribute")
-                .map_or(true, |v| !v.trim().eq_ignore_ascii_case("false")),
+                .is_none_or(|v| !v.trim().eq_ignore_ascii_case("false")),
             include_content_hint: content_hint,
             content_type_oid: p.get_trimmed("contentTypeOid").map(str::to_string),
             content_description: p.get_trimmed("contentDescription").map(str::to_string),

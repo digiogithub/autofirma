@@ -3,10 +3,10 @@
 use afirma_core::{Certificate, DigestAlgorithm, Error, Result, SignerKey};
 use rsa::pkcs8::DecodePrivateKey;
 use rsa::signature::{SignatureEncoding, Signer};
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 
 pub struct SoftwareRsaKey {
-    key: RsaPrivateKey,
+    key: PrivateKey,
     chain: Vec<Certificate>,
 }
 
@@ -15,7 +15,7 @@ impl SoftwareRsaKey {
         if chain.is_empty() {
             return Err(Error::Keystore("private key without certificate".into()));
         }
-        let key = RsaPrivateKey::from_pkcs8_der(der)
+        let key = PrivateKey::from_pkcs8_der(der)
             .map_err(|e| Error::Keystore(format!("unsupported private key: {e}")))?;
         Ok(Self { key, chain })
     }
