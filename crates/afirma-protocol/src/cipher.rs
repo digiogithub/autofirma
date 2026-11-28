@@ -164,7 +164,7 @@ fn des_decipher(key: &[u8; 8], text: &str) -> Result<Vec<u8>, CipherError> {
         (0, text)
     };
     let mut buf = b64::decode(body).map_err(|_| CipherError::InvalidData)?;
-    if buf.len() % 8 != 0 || pad > 7 {
+    if !buf.len().is_multiple_of(8) || pad > 7 {
         return Err(CipherError::InvalidData);
     }
     for block in buf.chunks_mut(8) {
