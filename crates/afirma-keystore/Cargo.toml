@@ -1,0 +1,17 @@
+[package]
+name = "afirma-keystore"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+afirma-core.workspace = true
+thiserror.workspace = true
+rsa.workspace = true
+p12-keystore.workspace = true
+der.workspace = true
+x509-cert.workspace = true
+sha2.workspace = true
+sha1.workspace = true
+signature.workspace = true
+
+[dev-dependencies]

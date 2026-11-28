@@ -1,3 +1,31 @@
 [workspace]
-members = ["src-tauri"]
+members = ["crates/*", "src-tauri"]
+default-members = ["crates/*"]
 resolver = "2"
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+
+[workspace.dependencies]
+afirma-core = { path = "crates/afirma-core" }
+afirma-keystore = { path = "crates/afirma-keystore" }
+afirma-signers = { path = "crates/afirma-signers" }
+thiserror = "2"
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+der = { version = "0.8", features = ["alloc", "derive", "oid", "pem"] }
+x509-cert = "0.3"
+cms = { version = "=0.3.0-rc.2", features = ["builder"] }
+const-oid = { version = "0.10", features = ["db"] }
+spki = "0.8"
+rsa = { version = "0.10.0", features = ["pkcs1v15"] }
+sha1 = { version = "0.11", features = ["oid"] }
+sha2 = { version = "0.11", features = ["oid"] }
+digest = "0.11"
+signature = "3"
+p12-keystore = { version = "0.4", features = ["pbes1"] }
+time = { version = "0.3", features = ["formatting", "macros"] }
+uuid = { version = "1", features = ["v4"] }
+tempfile = "3"

@@ -1,0 +1,16 @@
+[package]
+name = "afirma-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "autofirma"
+path = "src/main.rs"
+
+[dependencies]
+afirma-core.workspace = true
+afirma-keystore.workspace = true
+afirma-signers.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
