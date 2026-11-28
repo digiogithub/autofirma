@@ -67,7 +67,11 @@ fn parse_value(value: &str) -> (Vec<Criterion>, bool) {
     let mut ku: [Option<bool>; 9] = [None; 9];
     let mut has_ku = false;
     let mut allow_external = true;
-    let mut parts: Vec<&str> = value.split(';').map(str::trim).filter(|s| !s.is_empty()).collect();
+    let mut parts: Vec<&str> = value
+        .split(';')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
     parts.sort_unstable();
     for p in parts {
         let lower = p.to_ascii_lowercase();
@@ -90,7 +94,9 @@ fn parse_value(value: &str) -> (Vec<Criterion>, bool) {
             }
         } else if lower.starts_with("nonexpired:") {
             let v = after("nonexpired:");
-            crit.push(Criterion::NonExpired(v.trim().is_empty() || parse_bool_triple(&v).unwrap_or(true)));
+            crit.push(Criterion::NonExpired(
+                v.trim().is_empty() || parse_bool_triple(&v).unwrap_or(true),
+            ));
         } else if lower.starts_with("subject.contains:") {
             crit.push(Criterion::SubjectContains(after("subject.contains:")));
         } else if lower.starts_with("issuer.contains:") {
@@ -110,7 +116,12 @@ fn parse_value(value: &str) -> (Vec<Criterion>, bool) {
                 }
             }
         } else if lower.starts_with("policyid:") {
-            crit.push(Criterion::PolicyId(after("policyid:").split(',').map(|s| s.trim().to_string()).collect()));
+            crit.push(Criterion::PolicyId(
+                after("policyid:")
+                    .split(',')
+                    .map(|s| s.trim().to_string())
+                    .collect(),
+            ));
         } else if lower.starts_with("pseudonym:") {
             let mode = if after("pseudonym:").trim().eq_ignore_ascii_case("only") {
                 PseudonymMode::Only
@@ -122,7 +133,10 @@ fn parse_value(value: &str) -> (Vec<Criterion>, bool) {
             if let Ok(der) = crate::b64::decode(&after("encodedcert:")) {
                 crit.push(Criterion::EncodedCert(der));
             }
-        } else if lower.starts_with("ssl:") || lower.starts_with("qualified:") || lower.starts_with("sscd:") {
+        } else if lower.starts_with("ssl:")
+            || lower.starts_with("qualified:")
+            || lower.starts_with("sscd:")
+        {
             crit.push(Criterion::Unsupported);
         }
         // Unknown criteria are ignored ("Se omitira el filtro ... por no estar reconocido").
@@ -138,7 +152,10 @@ fn decode_hex(s: &str) -> Option<Vec<u8>> {
     if s.len() % 2 != 0 {
         return None;
     }
-    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect()
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok())
+        .collect()
 }
 
 impl CertFilter {
@@ -159,7 +176,9 @@ impl CertFilter {
             alternatives: Vec::new(),
             allow_external_stores: true,
             mandatory_certificate: params.get_bool_or("headless", false)
-                || params.get("mandatoryCertSelection").is_some_and(|v| v.trim().eq_ignore_ascii_case("false")),
+                || params
+                    .get("mandatoryCertSelection")
+                    .is_some_and(|v| v.trim().eq_ignore_ascii_case("false")),
         };
         for v in values {
             let (crit, allow) = parse_value(&v);
@@ -175,7 +194,11 @@ impl CertFilter {
     /// Parses a single filter value (CLI `-filter`).
     pub fn from_value(value: &str) -> Self {
         let (crit, allow) = parse_value(value);
-        CertFilter { alternatives: vec![crit], allow_external_stores: allow, mandatory_certificate: true }
+        CertFilter {
+            alternatives: vec![crit],
+            allow_external_stores: allow,
+            mandatory_certificate: true,
+        }
     }
 
     pub fn matches(&self, cert: &Certificate) -> bool {
@@ -183,7 +206,9 @@ impl CertFilter {
     }
 
     pub fn matches_at(&self, cert: &Certificate, now: SystemTime) -> bool {
-        self.alternatives.iter().any(|group| group.iter().all(|c| criterion_matches(c, cert, now)))
+        self.alternatives
+            .iter()
+            .any(|group| group.iter().all(|c| criterion_matches(c, cert, now)))
     }
 }
 
@@ -194,16 +219,27 @@ fn has_pseudonym(cert: &Certificate) -> bool {
 fn criterion_matches(c: &Criterion, cert: &Certificate, now: SystemTime) -> bool {
     match c {
         Criterion::DisableExternalStores | Criterion::Unsupported => true,
-        Criterion::Dnie => cert.issuer_dn().to_ascii_uppercase().contains("DNIE") && is_signing(cert),
+        Criterion::Dnie => {
+            cert.issuer_dn().to_ascii_uppercase().contains("DNIE") && is_signing(cert)
+        }
         Criterion::SigningCert => is_signing(cert),
         Criterion::AuthCert => cert.key_usage().is_some_and(|ku| ku[0] && !ku[1]),
         Criterion::KeyUsage(pattern) => {
-            let Some(ku) = cert.key_usage() else { return pattern.iter().all(Option::is_none) };
-            pattern.iter().zip(ku.iter()).all(|(p, v)| p.is_none_or(|p| p == *v))
+            let Some(ku) = cert.key_usage() else {
+                return pattern.iter().all(Option::is_none);
+            };
+            pattern
+                .iter()
+                .zip(ku.iter())
+                .all(|(p, v)| p.is_none_or(|p| p == *v))
         }
         Criterion::NonExpired(hide) => !*hide || !cert.is_expired_at(now),
-        Criterion::SubjectContains(t) => java_principal(cert, true).to_lowercase().contains(&t.to_lowercase()),
-        Criterion::IssuerContains(t) => java_principal(cert, false).to_lowercase().contains(&t.to_lowercase()),
+        Criterion::SubjectContains(t) => java_principal(cert, true)
+            .to_lowercase()
+            .contains(&t.to_lowercase()),
+        Criterion::IssuerContains(t) => java_principal(cert, false)
+            .to_lowercase()
+            .contains(&t.to_lowercase()),
         Criterion::SubjectRfc2254(f) => ldap_match(f, &cert.subject_dn()),
         Criterion::IssuerRfc2254(f) => ldap_match(f, &cert.issuer_dn()),
         Criterion::Thumbprint(d, h) => &cert.thumbprint(*d) == h,
@@ -222,12 +258,18 @@ fn is_signing(cert: &Certificate) -> bool {
 
 /// Approximation of `X500Principal.toString()` (RFC 1779-like, `, ` separated, last RDN first).
 fn java_principal(cert: &Certificate, subject: bool) -> String {
-    let dn = if subject { cert.subject_dn() } else { cert.issuer_dn() };
+    let dn = if subject {
+        cert.subject_dn()
+    } else {
+        cert.issuer_dn()
+    };
     dn.replace(',', ", ")
 }
 
 fn contains_oid(raw: &[u8], oid: &str) -> bool {
-    let Ok(o) = oid.parse::<const_oid::ObjectIdentifier>() else { return false };
+    let Ok(o) = oid.parse::<const_oid::ObjectIdentifier>() else {
+        return false;
+    };
     let needle = o.as_bytes();
     raw.windows(needle.len()).any(|w| w == needle)
 }
@@ -270,7 +312,10 @@ fn ldap_match(filter: &str, dn: &str) -> bool {
                 let (k, v) = inner[..end].split_once('=')?;
                 let k = k.trim().to_ascii_lowercase();
                 let pattern = v.trim().to_lowercase();
-                let r = attrs.iter().filter(|(a, _)| *a == k).any(|(_, val)| wildcard(&pattern, &val.to_lowercase()));
+                let r = attrs
+                    .iter()
+                    .filter(|(a, _)| *a == k)
+                    .any(|(_, val)| wildcard(&pattern, &val.to_lowercase()));
                 Some((r, end + 2))
             }
         }

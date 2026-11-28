@@ -16,7 +16,9 @@ pub enum SignerKind {
 
 /// Content description for contentHints (explicit params, else MIME detection).
 pub fn content_hint_values(cfg: &CadesConfig, data: Option<&[u8]>) -> (String, Option<String>) {
-    let detected = data.filter(|_| cfg.precalculated.is_none()).map(mime::detect);
+    let detected = data
+        .filter(|_| cfg.precalculated.is_none())
+        .map(mime::detect);
     let oid = cfg.content_type_oid.clone().unwrap_or_else(|| {
         detected
             .as_ref()
@@ -45,9 +47,14 @@ fn issuer_serial(cert: &Certificate) -> Result<Vec<u8>> {
     Ok(seq(&[general_names, integer(cert.serial_bytes())]))
 }
 
-fn signing_certificate(cert: &Certificate, digest: DigestAlgorithm, cfg: &CadesConfig) -> Result<Vec<u8>> {
+fn signing_certificate(
+    cert: &Certificate,
+    digest: DigestAlgorithm,
+    cfg: &CadesConfig,
+) -> Result<Vec<u8>> {
     let policies = if cfg.include_policy_on_signing_certificate {
-        cert.extension_value(oids::CERTIFICATE_POLICIES).map(<[u8]>::to_vec)
+        cert.extension_value(oids::CERTIFICATE_POLICIES)
+            .map(<[u8]>::to_vec)
     } else {
         None
     };
@@ -80,21 +87,25 @@ fn signing_certificate(cert: &Certificate, digest: DigestAlgorithm, cfg: &CadesC
 }
 
 fn policy_attribute(cfg: &CadesConfig, digest: DigestAlgorithm) -> Result<Option<Vec<u8>>> {
-    let Some(policy) = &cfg.policy else { return Ok(None) };
-    let policy_oid: ObjectIdentifier = policy
-        .bare_oid()
-        .parse()
-        .map_err(|_| afirma_core::Error::InvalidParameter(format!(
+    let Some(policy) = &cfg.policy else {
+        return Ok(None);
+    };
+    let policy_oid: ObjectIdentifier = policy.bare_oid().parse().map_err(|_| {
+        afirma_core::Error::InvalidParameter(format!(
             "El identificador de politica no es un OID: {}",
             policy.identifier
-        )))?;
+        ))
+    })?;
     let hash_alg = policy.hash_algorithm.unwrap_or(digest);
     let hash = match &policy.hash {
         Some(h) => afirma_core::b64::decode(h)
             .map_err(|e| afirma_core::Error::InvalidParameter(e.to_string()))?,
         None => vec![0],
     };
-    let mut v = vec![oid(&policy_oid), seq(&[alg_id(&hash_alg.oid(), true), octet(&hash)])];
+    let mut v = vec![
+        oid(&policy_oid),
+        seq(&[alg_id(&hash_alg.oid(), true), octet(&hash)]),
+    ];
     if let Some(q) = &policy.qualifier {
         v.push(seq(&[seq(&[oid(&oids::SPURI), ia5(q)])]));
     }
@@ -102,7 +113,10 @@ fn policy_attribute(cfg: &CadesConfig, digest: DigestAlgorithm) -> Result<Option
 }
 
 fn signer_location(cfg: &CadesConfig) -> Option<Vec<u8>> {
-    if cfg.production_city.is_none() && cfg.production_country.is_none() && cfg.production_postal_code.is_none() {
+    if cfg.production_city.is_none()
+        && cfg.production_country.is_none()
+        && cfg.production_postal_code.is_none()
+    {
         return None;
     }
     let mut v = Vec::new();
@@ -127,11 +141,16 @@ fn signer_attributes(cfg: &CadesConfig) -> Option<Vec<u8>> {
         .iter()
         .map(|r| seq(&[oid(&oids::AT_ROLE), set(&[utf8(r)])]))
         .collect();
-    let attr_oid = if cfg.baseline { oids::SIGNER_ATTR_V2 } else { oids::SIGNER_ATTR };
+    let attr_oid = if cfg.baseline {
+        oids::SIGNER_ATTR_V2
+    } else {
+        oids::SIGNER_ATTR
+    };
     Some(attribute(&attr_oid, seq(&[ctx(0, &seq(&roles))])))
 }
 
 /// Builds the DER `SET OF Attribute` that is signed (tag 0x31).
+#[allow(clippy::too_many_arguments)]
 pub fn signed_attributes(
     cert: &Certificate,
     digest: DigestAlgorithm,

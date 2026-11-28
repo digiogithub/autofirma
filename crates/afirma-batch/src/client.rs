@@ -28,18 +28,28 @@ fn post(url: &str, body: &str, timeout: Option<Duration>) -> Result<(u16, String
 }
 
 /// Signs every `PRE` with the local key and adds `PK1` (`TriphaseDataSigner.doSign`).
-pub fn sign_presigns(td: &mut TriphaseData, key: &dyn SignerKey, algo: SignatureAlgorithm) -> Result<()> {
+pub fn sign_presigns(
+    td: &mut TriphaseData,
+    key: &dyn SignerKey,
+    algo: SignatureAlgorithm,
+) -> Result<()> {
     if td.signs.is_empty() {
-        return Err(Error::InvalidData("No se han recibido prefirmas que firmar".into()));
+        return Err(Error::InvalidData(
+            "No se han recibido prefirmas que firmar".into(),
+        ));
     }
     for (i, t) in td.signs.iter_mut().enumerate() {
-        let pre = t
-            .get(PRE)
-            .ok_or_else(|| Error::InvalidData(format!("El servidor no ha devuelto la prefirma numero {i}")))?;
-        let data = b64::decode(pre).map_err(|e| Error::InvalidData(format!("Error decodificando la prefirma: {e}")))?;
+        let pre = t.get(PRE).ok_or_else(|| {
+            Error::InvalidData(format!("El servidor no ha devuelto la prefirma numero {i}"))
+        })?;
+        let data = b64::decode(pre)
+            .map_err(|e| Error::InvalidData(format!("Error decodificando la prefirma: {e}")))?;
         let sig = key.sign(algo.digest, &data)?;
         t.set(PK1, b64::encode(&sig));
-        if !t.get(NEED_PRE).is_some_and(|v| v.eq_ignore_ascii_case("true")) {
+        if !t
+            .get(NEED_PRE)
+            .is_some_and(|v| v.eq_ignore_ascii_case("true"))
+        {
             t.remove(PRE);
         }
     }
@@ -49,11 +59,18 @@ pub fn sign_presigns(td: &mut TriphaseData, key: &dyn SignerKey, algo: Signature
 fn certs_param(key: &dyn SignerKey, sep: &str, only_signing: bool) -> String {
     let chain = key.certificate_chain();
     let certs = if only_signing { &chain[..1] } else { chain };
-    certs.iter().map(|c| b64::encode_url(c.der())).collect::<Vec<_>>().join(sep)
+    certs
+        .iter()
+        .map(|c| b64::encode_url(c.der()))
+        .collect::<Vec<_>>()
+        .join(sep)
 }
 
 fn server_error(text: &str) -> Error {
-    Error::Network(format!("El servidor trifasico devolvio un error: {}", text.trim()))
+    Error::Network(format!(
+        "El servidor trifasico devolvio un error: {}",
+        text.trim()
+    ))
 }
 
 /// Single triphase operation against a `SignatureService` (ours or the original).
@@ -69,7 +86,9 @@ pub fn triphase_sign(
 ) -> Result<Vec<u8>> {
     let algo = algo.with_key(key.key_algorithm()?);
     let mut p = params.clone();
-    let doc = p.remove("documentId").unwrap_or_else(|| b64::encode_url(data));
+    let doc = p
+        .remove("documentId")
+        .unwrap_or_else(|| b64::encode_url(data));
     p.remove("serverUrl");
     let only = p.get_bool_or("includeOnlySignningCertificate", false);
     let cop = match op {
@@ -78,8 +97,15 @@ pub fn triphase_sign(
         CryptoOp::Countersign => "countersign",
     };
     let certs = certs_param(key, ",", only);
-    let params_b64 = if p.is_empty() { None } else { Some(b64::encode_url(p.store().as_bytes())) };
-    let mut body = format!("op=pre&cop={cop}&format={format_name}&algo={}&cert={certs}&doc={doc}", algo.name());
+    let params_b64 = if p.is_empty() {
+        None
+    } else {
+        Some(b64::encode_url(p.store().as_bytes()))
+    };
+    let mut body = format!(
+        "op=pre&cop={cop}&format={format_name}&algo={}&cert={certs}&doc={doc}",
+        algo.name()
+    );
     if let Some(pb) = &params_b64 {
         body.push_str(&format!("&params={pb}"));
     }
@@ -94,7 +120,10 @@ pub fn triphase_sign(
     let mut td = TriphaseData::from_xml(&xml)?;
     sign_presigns(&mut td, key, algo)?;
     let session = b64::encode_url(td.to_xml().as_bytes());
-    let mut body = format!("op=post&cop={cop}&format={format_name}&algo={}&cert={certs}", algo.name());
+    let mut body = format!(
+        "op=post&cop={cop}&format={format_name}&algo={}&cert={certs}",
+        algo.name()
+    );
     if let Some(pb) = &params_b64 {
         body.push_str(&format!("&params={pb}"));
     }
@@ -115,7 +144,8 @@ pub fn sign_batch(
     postsign_url: &str,
     key: &dyn SignerKey,
 ) -> Result<String> {
-    let v: Value = serde_json::from_slice(batch_json).map_err(|e| Error::InvalidData(e.to_string()))?;
+    let v: Value =
+        serde_json::from_slice(batch_json).map_err(|e| Error::InvalidData(e.to_string()))?;
     let algo = v
         .get("algorithm")
         .and_then(Value::as_str)
@@ -127,10 +157,17 @@ pub fn sign_batch(
     let body = format!("json={json_b64}&certs={certs}");
     let (status, text) = post(presign_url, &body, Some(Duration::from_secs(240)))?;
     if status >= 400 {
-        return Err(Error::Network(format!("HTTP {status} en la prefirma del lote: {text}")));
+        return Err(Error::Network(format!(
+            "HTTP {status} en la prefirma del lote: {text}"
+        )));
     }
-    let pre: Value = serde_json::from_str(&text).map_err(|e| Error::InvalidData(format!("Respuesta de prefirma no valida: {e}")))?;
-    let results = pre.get("results").and_then(Value::as_array).cloned().unwrap_or_default();
+    let pre: Value = serde_json::from_str(&text)
+        .map_err(|e| Error::InvalidData(format!("Respuesta de prefirma no valida: {e}")))?;
+    let results = pre
+        .get("results")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     let Some(td_json) = pre.get("td") else {
         return Ok(serde_json::json!({ "signs": results }).to_string());
     };
@@ -139,13 +176,23 @@ pub fn sign_batch(
         let mut b = v.clone();
         if let Some(signs) = b.get_mut("singlesigns").and_then(Value::as_array_mut) {
             for s in signs.iter_mut() {
-                let id = s.get("id").and_then(Value::as_str).unwrap_or("").to_string();
-                if let Some(r) = results.iter().find(|r| r.get("id").and_then(Value::as_str) == Some(id.as_str())) {
+                let id = s
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                if let Some(r) = results
+                    .iter()
+                    .find(|r| r.get("id").and_then(Value::as_str) == Some(id.as_str()))
+                {
                     let o = s.as_object_mut().unwrap();
                     for k in ["datareference", "format", "suboperation", "extraparams"] {
                         o.remove(k);
                     }
-                    o.insert("result".into(), r.get("result").cloned().unwrap_or(Value::Null));
+                    o.insert(
+                        "result".into(),
+                        r.get("result").cloned().unwrap_or(Value::Null),
+                    );
                     if let Some(d) = r.get("description") {
                         o.insert("description".into(), d.clone());
                     }
@@ -160,7 +207,9 @@ pub fn sign_batch(
     let body = format!("json={json_b64}&certs={certs}&tridata={tridata}");
     let (status, text) = post(postsign_url, &body, Some(Duration::from_secs(240)))?;
     if status >= 400 {
-        return Err(Error::Network(format!("HTTP {status} en la postfirma del lote: {text}")));
+        return Err(Error::Network(format!(
+            "HTTP {status} en la postfirma del lote: {text}"
+        )));
     }
     Ok(text)
 }

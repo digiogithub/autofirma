@@ -24,7 +24,10 @@ impl SignFormat {
     /// `auto` is resolved with [`SignFormat::auto_for_data`].
     pub fn parse(name: &str) -> Result<Self> {
         let n = name.trim().to_ascii_lowercase();
-        let n = n.strip_suffix("tri").map(|s| s.trim_end_matches('-').to_string()).unwrap_or(n);
+        let n = n
+            .strip_suffix("tri")
+            .map(|s| s.trim_end_matches('-').to_string())
+            .unwrap_or(n);
         Ok(match n.as_str() {
             "cades" => Self::Cades,
             "cades-asic-s" => Self::CadesAsicS,
@@ -33,7 +36,9 @@ impl SignFormat {
             "xades" | "xades detached" | "xades enveloped" | "xades enveloping" => Self::Xades,
             "xades-asic-s" => Self::XadesAsicS,
             "facturae" | "factura-e" => Self::FacturaE,
-            "xmldsig" | "xmldsig detached" | "xmldsig enveloped" | "xmldsig enveloping" => Self::XmlDSig,
+            "xmldsig" | "xmldsig detached" | "xmldsig enveloped" | "xmldsig enveloping" => {
+                Self::XmlDSig
+            }
             "odf" | "odf (open document format)" => Self::Odf,
             "ooxml" | "ooxml (office open xml)" => Self::Ooxml,
             "none" | "pkcs1" | "pkcs#1" => Self::Pkcs1,
@@ -109,7 +114,13 @@ fn unsupported(f: SignFormat) -> Error {
     Error::UnsupportedFormat(f.name().to_string())
 }
 
-pub fn sign(format: SignFormat, data: &[u8], key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
+pub fn sign(
+    format: SignFormat,
+    data: &[u8],
+    key: &dyn SignerKey,
+    algo: SignatureAlgorithm,
+    params: &ExtraParams,
+) -> Result<Vec<u8>> {
     match format {
         SignFormat::Cades => cades::sign(data, key, algo, params),
         SignFormat::Pades => pades::sign(data, key, algo, params),
@@ -120,7 +131,14 @@ pub fn sign(format: SignFormat, data: &[u8], key: &dyn SignerKey, algo: Signatur
     }
 }
 
-pub fn cosign(format: SignFormat, signature: &[u8], data: Option<&[u8]>, key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
+pub fn cosign(
+    format: SignFormat,
+    signature: &[u8],
+    data: Option<&[u8]>,
+    key: &dyn SignerKey,
+    algo: SignatureAlgorithm,
+    params: &ExtraParams,
+) -> Result<Vec<u8>> {
     match format {
         SignFormat::Cades => cades::cosign(signature, data, key, algo, params),
         SignFormat::Pades => pades::cosign(signature, key, algo, params),
@@ -129,7 +147,14 @@ pub fn cosign(format: SignFormat, signature: &[u8], data: Option<&[u8]>, key: &d
     }
 }
 
-pub fn countersign(format: SignFormat, signature: &[u8], target: CounterSignTarget, key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
+pub fn countersign(
+    format: SignFormat,
+    signature: &[u8],
+    target: CounterSignTarget,
+    key: &dyn SignerKey,
+    algo: SignatureAlgorithm,
+    params: &ExtraParams,
+) -> Result<Vec<u8>> {
     match format {
         SignFormat::Cades => cades::countersign(signature, target, key, algo, params),
         SignFormat::Xades => xades::countersign(signature, target, key, algo, params),

@@ -7,5 +7,5 @@ pub mod triphase;
 pub use processors::CryptoOp;
 pub use triphase::{TriSign, TriphaseData};
 pub mod batch;
-pub mod docmanager;
 pub mod client;
+pub mod docmanager;

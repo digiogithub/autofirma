@@ -5,14 +5,20 @@
 //! - AES: `AES/CBC/PKCS5Padding` with key/iv from the `cipher` JSON, output base64url; on
 //!   decipher failure it falls back to the legacy DES key.
 
-use afirma_core::b64;
 use aes::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit};
+use afirma_core::b64;
 use des::cipher::{BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ServerCipher {
-    Des { key: [u8; 8] },
-    Aes { key: Vec<u8>, iv: Vec<u8>, legacy_des: Option<[u8; 8]> },
+    Des {
+        key: [u8; 8],
+    },
+    Aes {
+        key: Vec<u8>,
+        iv: Vec<u8>,
+        legacy_des: Option<[u8; 8]>,
+    },
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -39,14 +45,24 @@ impl ServerCipher {
     }
 
     /// Builds the cipher from `key` and/or `cipher` URL parameters (`UrlParameters`).
-    pub fn from_params(key: Option<&str>, cipher_json_b64: Option<&str>) -> Result<Option<Self>, CipherError> {
+    pub fn from_params(
+        key: Option<&str>,
+        cipher_json_b64: Option<&str>,
+    ) -> Result<Option<Self>, CipherError> {
         if let Some(c) = cipher_json_b64 {
             let json = b64::decode(c).map_err(|_| CipherError::InvalidKey)?;
-            let v: serde_json::Value = serde_json::from_slice(&json).map_err(|_| CipherError::InvalidKey)?;
+            let v: serde_json::Value =
+                serde_json::from_slice(&json).map_err(|_| CipherError::InvalidKey)?;
             let algo = v.get("algo").and_then(|a| a.as_str()).unwrap_or("");
             if algo.eq_ignore_ascii_case("AES") {
-                let k = v.get("key").and_then(|x| x.as_str()).ok_or(CipherError::InvalidKey)?;
-                let iv = v.get("iv").and_then(|x| x.as_str()).ok_or(CipherError::InvalidKey)?;
+                let k = v
+                    .get("key")
+                    .and_then(|x| x.as_str())
+                    .ok_or(CipherError::InvalidKey)?;
+                let iv = v
+                    .get("iv")
+                    .and_then(|x| x.as_str())
+                    .ok_or(CipherError::InvalidKey)?;
                 let legacy = v
                     .get("legacydes")
                     .or_else(|| v.get("legDes"))
@@ -60,7 +76,10 @@ impl ServerCipher {
                 }));
             }
             if algo.eq_ignore_ascii_case("DES") {
-                let k = v.get("key").and_then(|x| x.as_str()).ok_or(CipherError::InvalidKey)?;
+                let k = v
+                    .get("key")
+                    .and_then(|x| x.as_str())
+                    .ok_or(CipherError::InvalidKey)?;
                 return Ok(Some(Self::des(k)?));
             }
             return Err(CipherError::InvalidKey);
@@ -92,7 +111,11 @@ impl ServerCipher {
     pub fn decipher(&self, text: &str) -> Result<Vec<u8>, CipherError> {
         match self {
             Self::Des { key } => des_decipher(key, text),
-            Self::Aes { key, iv, legacy_des } => {
+            Self::Aes {
+                key,
+                iv,
+                legacy_des,
+            } => {
                 let res = (|| {
                     let ct = b64::decode(text).map_err(|_| CipherError::InvalidData)?;
                     let out = match key.len() {
@@ -133,7 +156,10 @@ fn des_cipher(key: &[u8; 8], data: &[u8]) -> String {
 fn des_decipher(key: &[u8; 8], text: &str) -> Result<Vec<u8>, CipherError> {
     let c = des::Des::new_from_slice(key).map_err(|_| CipherError::InvalidKey)?;
     let (pad, body) = if text.len() > 2 && text.as_bytes()[1] == b'.' {
-        (usize::from(text.as_bytes()[0].wrapping_sub(b'0')), &text[2..])
+        (
+            usize::from(text.as_bytes()[0].wrapping_sub(b'0')),
+            &text[2..],
+        )
     } else {
         (0, text)
     };
@@ -163,11 +189,16 @@ mod tests {
     #[test]
     fn aes_with_legacy_fallback() {
         let json = r#"{"algo":"AES","key":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=","iv":"AAECAwQFBgcICQoLDA0ODw=="}"#;
-        let c = ServerCipher::from_params(Some("87654321"), Some(&b64::encode(json.as_bytes()))).unwrap().unwrap();
+        let c = ServerCipher::from_params(Some("87654321"), Some(&b64::encode(json.as_bytes())))
+            .unwrap()
+            .unwrap();
         let ct = c.cipher(b"datos").unwrap();
         assert_eq!(c.decipher(&ct).unwrap(), b"datos");
         // Data ciphered with the legacy DES key is still accepted.
-        let des = ServerCipher::des("87654321").unwrap().cipher(b"viejo").unwrap();
+        let des = ServerCipher::des("87654321")
+            .unwrap()
+            .cipher(b"viejo")
+            .unwrap();
         assert_eq!(c.decipher(&des).unwrap(), b"viejo");
     }
 }

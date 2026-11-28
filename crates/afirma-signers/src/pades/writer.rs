@@ -39,12 +39,15 @@ pub fn last_startxref(pdf: &[u8]) -> Result<usize> {
         .take_while(|b| b.is_ascii_digit())
         .map(|b| *b as char)
         .collect();
-    digits.parse().map_err(|_| Error::InvalidData("startxref invalido".into()))
+    digits
+        .parse()
+        .map_err(|_| Error::InvalidData("startxref invalido".into()))
 }
 
 /// Whether the last cross-reference section is a stream (PDF 1.5+).
 pub fn last_xref_is_stream(pdf: &[u8], startxref: usize) -> bool {
-    pdf.get(startxref..startxref + 4).is_some_and(|w| w != b"xref")
+    pdf.get(startxref..startxref + 4)
+        .is_some_and(|w| w != b"xref")
 }
 
 /// Appends `update` to `original` with a cross-reference section of the same kind and a
@@ -74,7 +77,10 @@ pub fn write_update(
     }
 
     let mut trailer = Dictionary::new();
-    let root = doc.trailer.get(b"Root").map_err(|_| Error::InvalidData("PDF sin /Root".into()))?;
+    let root = doc
+        .trailer
+        .get(b"Root")
+        .map_err(|_| Error::InvalidData("PDF sin /Root".into()))?;
     trailer.set("Root", root.clone());
     if let Ok(info) = doc.trailer.get(b"Info") {
         trailer.set("Info", info.clone());
@@ -107,7 +113,11 @@ pub fn write_update(
         trailer.set("Index", Object::Array(index));
         trailer.set(
             "W",
-            Object::Array(vec![Object::Integer(1), Object::Integer(4), Object::Integer(2)]),
+            Object::Array(vec![
+                Object::Integer(1),
+                Object::Integer(4),
+                Object::Integer(2),
+            ]),
         );
         trailer.set("Length", Object::Integer(data.len() as i64));
         out.extend_from_slice(format!("{xref_id} 0 obj\n").as_bytes());

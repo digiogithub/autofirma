@@ -25,20 +25,31 @@ impl Dialogs {
     pub fn ask(&self, app: &AppHandle, request: Value, size: (f64, f64)) -> Value {
         let id = self.next.fetch_add(1, Ordering::Relaxed) + 1;
         let (tx, rx) = channel();
-        self.pending.lock().unwrap().insert(id, (request.clone(), tx));
-        let title = request.get("title").and_then(Value::as_str).unwrap_or("Autofirma").to_string();
+        self.pending
+            .lock()
+            .unwrap()
+            .insert(id, (request.clone(), tx));
+        let title = request
+            .get("title")
+            .and_then(Value::as_str)
+            .unwrap_or("Autofirma")
+            .to_string();
         let label = format!("dialog-{id}");
         let app2 = app.clone();
         let label2 = label.clone();
         let _ = app.run_on_main_thread(move || {
-            let built = WebviewWindowBuilder::new(&app2, &label2, WebviewUrl::App(format!("dialog.html?id={id}").into()))
-                .title(title)
-                .inner_size(size.0, size.1)
-                .resizable(true)
-                .always_on_top(true)
-                .focused(true)
-                .center()
-                .build();
+            let built = WebviewWindowBuilder::new(
+                &app2,
+                &label2,
+                WebviewUrl::App(format!("dialog.html?id={id}").into()),
+            )
+            .title(title)
+            .inner_size(size.0, size.1)
+            .resizable(true)
+            .always_on_top(true)
+            .focused(true)
+            .center()
+            .build();
             if let Ok(w) = built {
                 let app3 = app2.clone();
                 w.on_window_event(move |e| {
@@ -58,7 +69,11 @@ impl Dialogs {
     }
 
     pub fn request(&self, id: u64) -> Option<Value> {
-        self.pending.lock().unwrap().get(&id).map(|(r, _)| r.clone())
+        self.pending
+            .lock()
+            .unwrap()
+            .get(&id)
+            .map(|(r, _)| r.clone())
     }
 
     pub fn respond(&self, id: u64, value: Value) {
@@ -79,7 +94,10 @@ pub fn dialog_respond(id: u64, value: Value, dialogs: tauri::State<'_, Arc<Dialo
 }
 
 fn fmt_time(t: std::time::SystemTime) -> String {
-    let secs = t.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    let secs = t
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
     time_fmt(secs)
 }
 
@@ -128,13 +146,21 @@ pub struct DesktopUi {
 
 impl DesktopUi {
     pub fn password(&self, title: &str, message: &str) -> Option<String> {
-        let v = self.dialogs.ask(&self.app, json!({"kind": "password", "title": title, "message": message}), (420.0, 230.0));
+        let v = self.dialogs.ask(
+            &self.app,
+            json!({"kind": "password", "title": title, "message": message}),
+            (420.0, 230.0),
+        );
         v.as_str().map(str::to_string)
     }
 }
 
 impl Interaction for DesktopUi {
-    fn select_certificate(&self, entries: &[KeyEntry], _allow_external: bool) -> Result<KeyEntry, ProtocolError> {
+    fn select_certificate(
+        &self,
+        entries: &[KeyEntry],
+        _allow_external: bool,
+    ) -> Result<KeyEntry, ProtocolError> {
         let v = self.dialogs.ask(
             &self.app,
             json!({"kind": "certificates", "title": "Seleccione un certificado", "certificates": describe(entries)}),
@@ -152,7 +178,10 @@ impl Interaction for DesktopUi {
         }
         if !req.extensions.is_empty() {
             let exts: Vec<&str> = req.extensions.iter().map(String::as_str).collect();
-            d = d.add_filter(req.description.clone().unwrap_or_else(|| "Ficheros".into()), &exts);
+            d = d.add_filter(
+                req.description.clone().unwrap_or_else(|| "Ficheros".into()),
+                &exts,
+            );
         }
         if let Some(dir) = &req.current_dir {
             d = d.set_directory(dir);
@@ -164,7 +193,10 @@ impl Interaction for DesktopUi {
                 .filter_map(|p| p.into_path().ok())
                 .collect()
         } else {
-            d.blocking_pick_file().and_then(|p| p.into_path().ok()).into_iter().collect()
+            d.blocking_pick_file()
+                .and_then(|p| p.into_path().ok())
+                .into_iter()
+                .collect()
         };
         if paths.is_empty() {
             return Err(ProtocolError::new(errors::CANCELLED));
@@ -172,8 +204,13 @@ impl Interaction for DesktopUi {
         paths
             .into_iter()
             .map(|p| {
-                let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                std::fs::read(&p).map(|d| (name, d)).map_err(|e| ProtocolError::with_detail(errors::CANT_LOAD_FILE, e.to_string()))
+                let name = p
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                std::fs::read(&p)
+                    .map(|d| (name, d))
+                    .map_err(|e| ProtocolError::with_detail(errors::CANT_LOAD_FILE, e.to_string()))
             })
             .collect()
     }
@@ -188,13 +225,17 @@ impl Interaction for DesktopUi {
         }
         if !req.extensions.is_empty() {
             let exts: Vec<&str> = req.extensions.iter().map(String::as_str).collect();
-            d = d.add_filter(req.description.clone().unwrap_or_else(|| "Ficheros".into()), &exts);
+            d = d.add_filter(
+                req.description.clone().unwrap_or_else(|| "Ficheros".into()),
+                &exts,
+            );
         }
         let path = d
             .blocking_save_file()
             .and_then(|p| p.into_path().ok())
             .ok_or_else(|| ProtocolError::new(errors::CANCELLED))?;
-        std::fs::write(path, data).map_err(|e| ProtocolError::with_detail(errors::CANT_SAVE_FILE, e.to_string()))
+        std::fs::write(path, data)
+            .map_err(|e| ProtocolError::with_detail(errors::CANT_SAVE_FILE, e.to_string()))
     }
 }
 

@@ -4,7 +4,8 @@ use crate::policy::{expand_policy, PolicyFormat};
 use afirma_core::{Error, ExtraParams, Result};
 
 pub const DEFAULT_RESERVED_SIZE: usize = 27000;
-pub const DEFAULT_LAYER2_TEXT: &str = "Firmado por $$SUBJECTCN$$\nFecha: $$SIGNDATE=dd/MM/yyyy HH:mm:ss z$$";
+pub const DEFAULT_LAYER2_TEXT: &str =
+    "Firmado por $$SUBJECTCN$$\nFecha: $$SIGNDATE=dd/MM/yyyy HH:mm:ss z$$";
 
 #[derive(Clone, Debug)]
 pub struct Visible {
@@ -38,7 +39,10 @@ pub struct PadesConfig {
 
 fn float(p: &ExtraParams, k: &str) -> Result<Option<f32>> {
     p.get_trimmed(k)
-        .map(|v| v.parse::<f32>().map_err(|_| Error::InvalidParameter(format!("{k}={v}"))))
+        .map(|v| {
+            v.parse::<f32>()
+                .map_err(|_| Error::InvalidParameter(format!("{k}={v}")))
+        })
         .transpose()
 }
 
@@ -46,7 +50,9 @@ impl PadesConfig {
     pub fn from_params(params: &ExtraParams) -> Result<Self> {
         let mut p = params.clone();
         expand_policy(&mut p, PolicyFormat::Pades);
-        let baseline = p.get_trimmed("profile").is_some_and(|v| v.eq_ignore_ascii_case("baseline"));
+        let baseline = p
+            .get_trimmed("profile")
+            .is_some_and(|v| v.eq_ignore_ascii_case("baseline"));
         let mut sub_filter = p
             .get_trimmed("signatureSubFilter")
             .unwrap_or("ETSI.CAdES.detached")
@@ -55,7 +61,9 @@ impl PadesConfig {
             sub_filter = "ETSI.CAdES.detached".into();
         }
         if sub_filter != "ETSI.CAdES.detached" && sub_filter != "adbe.pkcs7.detached" {
-            return Err(Error::InvalidParameter(format!("signatureSubFilter no soportado: {sub_filter}")));
+            return Err(Error::InvalidParameter(format!(
+                "signatureSubFilter no soportado: {sub_filter}"
+            )));
         }
         let mut reason = p.get_trimmed("signReason").map(str::to_string);
         if p.contains("policyIdentifier") {
@@ -69,9 +77,14 @@ impl PadesConfig {
         );
         let visible = match rect {
             (Some(llx), Some(lly), Some(urx), Some(ury)) => {
-                let page = match p.get_trimmed("signaturePages").or(p.get_trimmed("signaturePage")) {
+                let page = match p
+                    .get_trimmed("signaturePages")
+                    .or(p.get_trimmed("signaturePage"))
+                {
                     None => -1,
-                    Some(v) if v.eq_ignore_ascii_case("all") || v.eq_ignore_ascii_case("append") => {
+                    Some(v)
+                        if v.eq_ignore_ascii_case("all") || v.eq_ignore_ascii_case("append") =>
+                    {
                         return Err(Error::UnsupportedOperation(format!("signaturePage={v}")))
                     }
                     Some(v) => v
@@ -98,11 +111,26 @@ impl PadesConfig {
                         }
                         t
                     }),
-                    font_family: p.get_trimmed("layer2FontFamily").and_then(|v| v.parse().ok()).unwrap_or(0),
-                    font_size: p.get_trimmed("layer2FontSize").and_then(|v| v.parse().ok()).unwrap_or(12.0),
-                    font_style: p.get_trimmed("layer2FontStyle").and_then(|v| v.parse().ok()).unwrap_or(0),
-                    font_color: p.get_trimmed("layer2FontColor").unwrap_or("black").to_string(),
-                    rotation: p.get_trimmed("signatureRotation").and_then(|v| v.parse().ok()).unwrap_or(0),
+                    font_family: p
+                        .get_trimmed("layer2FontFamily")
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or(0),
+                    font_size: p
+                        .get_trimmed("layer2FontSize")
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or(12.0),
+                    font_style: p
+                        .get_trimmed("layer2FontStyle")
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or(0),
+                    font_color: p
+                        .get_trimmed("layer2FontColor")
+                        .unwrap_or("black")
+                        .to_string(),
+                    rotation: p
+                        .get_trimmed("signatureRotation")
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or(0),
                 })
             }
             _ => None,

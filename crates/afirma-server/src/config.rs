@@ -4,7 +4,9 @@
 //! Every key can be overridden with an environment variable `AFIRMA_<KEY>` (dots and dashes
 //! become underscores, upper case), handy in Docker.
 
-use afirma_batch::docmanager::{DocumentManager, FileSystemDocumentManager, SelfishDocumentManager};
+use afirma_batch::docmanager::{
+    DocumentManager, FileSystemDocumentManager, SelfishDocumentManager,
+};
 use afirma_core::Properties;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -34,7 +36,10 @@ fn env_key(k: &str) -> String {
 }
 
 fn get(p: &Properties, k: &str) -> Option<String> {
-    std::env::var(env_key(k)).ok().or_else(|| p.get_trimmed(k).map(str::to_string)).map(expand)
+    std::env::var(env_key(k))
+        .ok()
+        .or_else(|| p.get_trimmed(k).map(str::to_string))
+        .map(expand)
 }
 
 /// `${name}` placeholders resolved from the environment (system properties in the original).
@@ -54,9 +59,15 @@ impl Config {
         let tps = load(dir, "tps_config.properties");
         let inter = load(dir, "intermediate_config.properties");
         let manager = get(&tps, "document.manager").unwrap_or_else(|| "selfish".into());
-        let docs: Arc<dyn DocumentManager> = if manager.to_ascii_lowercase().contains("filesystem") {
+        let docs: Arc<dyn DocumentManager> = if manager.to_ascii_lowercase().contains("filesystem")
+        {
             let mut p = tps.clone();
-            for k in ["docmanager.filesystem.indir", "docmanager.filesystem.outdir", "docmanager.filesystem.overwrite", "docmanager.filesystem.maxDocSize"] {
+            for k in [
+                "docmanager.filesystem.indir",
+                "docmanager.filesystem.outdir",
+                "docmanager.filesystem.overwrite",
+                "docmanager.filesystem.maxDocSize",
+            ] {
                 if let Some(v) = get(&tps, k) {
                     p.set(k, v);
                 }
@@ -67,13 +78,17 @@ impl Config {
         } else {
             return Err(format!("Gestor de documentos no soportado: {manager}"));
         };
-        let num = |p: &Properties, k: &str, d: u64| get(p, k).and_then(|v| v.parse().ok()).unwrap_or(d);
-        let storage_dir = get(&inter, "tmpDir").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let num =
+            |p: &Properties, k: &str, d: u64| get(p, k).and_then(|v| v.parse().ok()).unwrap_or(d);
+        let storage_dir = get(&inter, "tmpDir")
+            .map(PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
         Ok(Self {
             allow_origin: get(&tps, "Access-Control-Allow-Origin").unwrap_or_else(|| "*".into()),
             docs,
             verification_key: get(&tps, "verification.key").filter(|k| !k.is_empty()),
-            concurrent: get(&tps, "concurrent.enable").is_some_and(|v| v.eq_ignore_ascii_case("true")),
+            concurrent: get(&tps, "concurrent.enable")
+                .is_some_and(|v| v.eq_ignore_ascii_case("true")),
             concurrent_max_signs: num(&tps, "concurrent.maxsigns", 10) as usize,
             limits: afirma_batch::batch::Limits {
                 max_size: num(&tps, "batch.maxSize", 0) as usize,

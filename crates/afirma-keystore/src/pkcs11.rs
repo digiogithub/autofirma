@@ -36,10 +36,22 @@ pub struct Pkcs11Store {
 /// DigestInfo prefixes for CKM_RSA_PKCS (RFC 8017, section 9.2).
 fn digest_info_prefix(d: DigestAlgorithm) -> &'static [u8] {
     match d {
-        DigestAlgorithm::Sha1 => &[0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14],
-        DigestAlgorithm::Sha256 => &[0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01, 0x05, 0x00, 0x04, 0x20],
-        DigestAlgorithm::Sha384 => &[0x30, 0x41, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x02, 0x05, 0x00, 0x04, 0x30],
-        DigestAlgorithm::Sha512 => &[0x30, 0x51, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x03, 0x05, 0x00, 0x04, 0x40],
+        DigestAlgorithm::Sha1 => &[
+            0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04,
+            0x14,
+        ],
+        DigestAlgorithm::Sha256 => &[
+            0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02,
+            0x01, 0x05, 0x00, 0x04, 0x20,
+        ],
+        DigestAlgorithm::Sha384 => &[
+            0x30, 0x41, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02,
+            0x02, 0x05, 0x00, 0x04, 0x30,
+        ],
+        DigestAlgorithm::Sha512 => &[
+            0x30, 0x51, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02,
+            0x03, 0x05, 0x00, 0x04, 0x40,
+        ],
     }
 }
 
@@ -82,8 +94,15 @@ impl TokenKey {
             let s = self.module.ctx.open_ro_session(self.slot).map_err(err)?;
             if let Some(p) = &self.pin {
                 match s.login(UserType::User, Some(&AuthPin::new(p.clone().into()))) {
-                    Ok(()) | Err(cryptoki::error::Error::Pkcs11(cryptoki::error::RvError::UserAlreadyLoggedIn, _)) => {}
-                    Err(cryptoki::error::Error::Pkcs11(cryptoki::error::RvError::PinIncorrect, _)) => return Err(Error::KeystoreLocked),
+                    Ok(())
+                    | Err(cryptoki::error::Error::Pkcs11(
+                        cryptoki::error::RvError::UserAlreadyLoggedIn,
+                        _,
+                    )) => {}
+                    Err(cryptoki::error::Error::Pkcs11(
+                        cryptoki::error::RvError::PinIncorrect,
+                        _,
+                    )) => return Err(Error::KeystoreLocked),
                     Err(e) => return Err(err(e)),
                 }
             }
@@ -102,18 +121,26 @@ impl SignerKey for TokenKey {
         let key_alg = self.chain[0].key_algorithm()?;
         self.with_session(|s| {
             let keys = s
-                .find_objects(&[Attribute::Class(ObjectClass::PRIVATE_KEY), Attribute::Id(self.key_id.clone())])
+                .find_objects(&[
+                    Attribute::Class(ObjectClass::PRIVATE_KEY),
+                    Attribute::Id(self.key_id.clone()),
+                ])
                 .map_err(err)?;
-            let key: ObjectHandle = *keys.first().ok_or_else(|| err("clave privada no encontrada en el token"))?;
+            let key: ObjectHandle = *keys
+                .first()
+                .ok_or_else(|| err("clave privada no encontrada en el token"))?;
             let hash = digest.digest(data);
             match key_alg {
                 KeyAlgorithm::Rsa => {
                     let mut di = digest_info_prefix(digest).to_vec();
                     di.extend_from_slice(&hash);
-                    s.sign(&Mechanism::RsaPkcs, key, &di).map_err(|e| Error::Signing(e.to_string()))
+                    s.sign(&Mechanism::RsaPkcs, key, &di)
+                        .map_err(|e| Error::Signing(e.to_string()))
                 }
                 KeyAlgorithm::Ec => {
-                    let raw = s.sign(&Mechanism::Ecdsa, key, &hash).map_err(|e| Error::Signing(e.to_string()))?;
+                    let raw = s
+                        .sign(&Mechanism::Ecdsa, key, &hash)
+                        .map_err(|e| Error::Signing(e.to_string()))?;
                     Ok(ecdsa_raw_to_der(&raw))
                 }
             }
@@ -127,15 +154,29 @@ impl Pkcs11Store {
     pub fn open(module_path: impl AsRef<Path>, pin: Option<&str>) -> Result<Self> {
         let path = module_path.as_ref();
         if !path.exists() {
-            return Err(Error::Keystore(format!("La biblioteca '{}' no existe", path.display())));
+            return Err(Error::Keystore(format!(
+                "La biblioteca '{}' no existe",
+                path.display()
+            )));
         }
         let ctx = Pkcs11::new(path).map_err(err)?;
-        ctx.initialize(CInitializeArgs::new(CInitializeFlags::OS_LOCKING_OK)).map_err(err)?;
-        Self::from_module(Arc::new(Module { ctx, _reserved: None }), pin)
+        ctx.initialize(CInitializeArgs::new(CInitializeFlags::OS_LOCKING_OK))
+            .map_err(err)?;
+        Self::from_module(
+            Arc::new(Module {
+                ctx,
+                _reserved: None,
+            }),
+            pin,
+        )
     }
 
     /// Opens an NSS database (`sql:` format) through NSS softokn.
-    pub fn open_nss(softokn: impl AsRef<Path>, db_dir: impl AsRef<Path>, pin: Option<&str>) -> Result<Self> {
+    pub fn open_nss(
+        softokn: impl AsRef<Path>,
+        db_dir: impl AsRef<Path>,
+        pin: Option<&str>,
+    ) -> Result<Self> {
         let init = format!(
             "configdir='sql:{}' certPrefix='' keyPrefix='' secmod='secmod.db' flags=readOnly",
             db_dir.as_ref().display()
@@ -144,9 +185,16 @@ impl Pkcs11Store {
         let ctx = Pkcs11::new(softokn.as_ref()).map_err(err)?;
         let ptr = std::ptr::NonNull::new(reserved.as_ptr() as *mut std::ffi::c_void).unwrap();
         // SAFETY: `reserved` lives inside the Module for as long as the context.
-        let args = unsafe { CInitializeArgs::new_with_reserved(CInitializeFlags::OS_LOCKING_OK, ptr) };
+        let args =
+            unsafe { CInitializeArgs::new_with_reserved(CInitializeFlags::OS_LOCKING_OK, ptr) };
         ctx.initialize(args).map_err(err)?;
-        Self::from_module(Arc::new(Module { ctx, _reserved: Some(reserved) }), pin.or(Some("")))
+        Self::from_module(
+            Arc::new(Module {
+                ctx,
+                _reserved: Some(reserved),
+            }),
+            pin.or(Some("")),
+        )
     }
 
     fn from_module(module: Arc<Module>, pin: Option<&str>) -> Result<Self> {
@@ -156,16 +204,32 @@ impl Pkcs11Store {
             if let Some(p) = pin {
                 match session.login(UserType::User, Some(&AuthPin::new(p.to_string().into()))) {
                     Ok(()) => {}
-                    Err(cryptoki::error::Error::Pkcs11(cryptoki::error::RvError::UserAlreadyLoggedIn, _)) => {}
-                    Err(cryptoki::error::Error::Pkcs11(cryptoki::error::RvError::PinIncorrect, _)) => return Err(Error::KeystoreLocked),
+                    Err(cryptoki::error::Error::Pkcs11(
+                        cryptoki::error::RvError::UserAlreadyLoggedIn,
+                        _,
+                    )) => {}
+                    Err(cryptoki::error::Error::Pkcs11(
+                        cryptoki::error::RvError::PinIncorrect,
+                        _,
+                    )) => return Err(Error::KeystoreLocked),
                     Err(_) => {}
                 }
             }
             // All certificates of the token, to build chains.
             let mut certs: Vec<(Vec<u8>, String, Certificate)> = Vec::new();
-            for h in session.find_objects(&[Attribute::Class(ObjectClass::CERTIFICATE)]).map_err(err)? {
+            for h in session
+                .find_objects(&[Attribute::Class(ObjectClass::CERTIFICATE)])
+                .map_err(err)?
+            {
                 let attrs = session
-                    .get_attributes(h, &[AttributeType::Value, AttributeType::Id, AttributeType::Label])
+                    .get_attributes(
+                        h,
+                        &[
+                            AttributeType::Value,
+                            AttributeType::Id,
+                            AttributeType::Label,
+                        ],
+                    )
                     .map_err(err)?;
                 let (mut value, mut id, mut label) = (None, Vec::new(), String::new());
                 for a in attrs {
@@ -182,18 +246,34 @@ impl Pkcs11Store {
                     }
                 }
             }
-            for h in session.find_objects(&[Attribute::Class(ObjectClass::PRIVATE_KEY)]).map_err(err)? {
-                let attrs = session.get_attributes(h, &[AttributeType::Id]).map_err(err)?;
-                let Some(Attribute::Id(id)) = attrs.into_iter().next() else { continue };
-                let Some((_, label, leaf)) = certs.iter().find(|(cid, _, _)| *cid == id).cloned() else { continue };
+            for h in session
+                .find_objects(&[Attribute::Class(ObjectClass::PRIVATE_KEY)])
+                .map_err(err)?
+            {
+                let attrs = session
+                    .get_attributes(h, &[AttributeType::Id])
+                    .map_err(err)?;
+                let Some(Attribute::Id(id)) = attrs.into_iter().next() else {
+                    continue;
+                };
+                let Some((_, label, leaf)) = certs.iter().find(|(cid, _, _)| *cid == id).cloned()
+                else {
+                    continue;
+                };
                 let mut chain = vec![leaf];
                 while let Some(next) = certs.iter().find(|(_, _, c)| {
                     let last = chain.last().unwrap();
-                    c.subject() == last.issuer() && last.subject() != last.issuer() && !chain.contains(c)
+                    c.subject() == last.issuer()
+                        && last.subject() != last.issuer()
+                        && !chain.contains(c)
                 }) {
                     chain.push(next.2.clone());
                 }
-                let alias = if label.is_empty() { chain[0].subject_cn().unwrap_or_default() } else { label };
+                let alias = if label.is_empty() {
+                    chain[0].subject_cn().unwrap_or_default()
+                } else {
+                    label
+                };
                 let key = TokenKey {
                     module: module.clone(),
                     slot,
@@ -202,7 +282,10 @@ impl Pkcs11Store {
                     chain,
                     session: Mutex::new(None),
                 };
-                entries.push(KeyEntry { alias, key: Arc::new(key) });
+                entries.push(KeyEntry {
+                    alias,
+                    key: Arc::new(key),
+                });
             }
         }
         Ok(Self { entries })
@@ -239,6 +322,10 @@ pub fn shared_nss_dirs() -> Vec<std::path::PathBuf> {
     }
     v.push("/etc/pki/nssdb".into());
     v.into_iter()
-        .filter(|d| std::fs::read_dir(d).is_ok_and(|mut r| r.any(|e| e.is_ok_and(|e| e.file_name().to_string_lossy().starts_with("key")))))
+        .filter(|d| {
+            std::fs::read_dir(d).is_ok_and(|mut r| {
+                r.any(|e| e.is_ok_and(|e| e.file_name().to_string_lossy().starts_with("key")))
+            })
+        })
         .collect()
 }

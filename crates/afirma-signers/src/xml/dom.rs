@@ -57,7 +57,10 @@ struct Parser<'a> {
 }
 
 fn err<T>(msg: impl Into<String>) -> Result<T> {
-    Err(Error::InvalidData(format!("XML mal formado: {}", msg.into())))
+    Err(Error::InvalidData(format!(
+        "XML mal formado: {}",
+        msg.into()
+    )))
 }
 
 fn is_name_char(c: char) -> bool {
@@ -118,7 +121,10 @@ impl<'a> Parser<'a> {
                         num.parse::<u32>()
                     }
                     .map_err(|_| Error::InvalidData(format!("referencia invalida &{ent};")))?;
-                    out.push(char::from_u32(code).ok_or_else(|| Error::InvalidData("caracter invalido".into()))?);
+                    out.push(
+                        char::from_u32(code)
+                            .ok_or_else(|| Error::InvalidData("caracter invalido".into()))?,
+                    );
                 } else {
                     let v = match ent {
                         "lt" => "<".to_string(),
@@ -126,11 +132,9 @@ impl<'a> Parser<'a> {
                         "amp" => "&".to_string(),
                         "apos" => "'".to_string(),
                         "quot" => "\"".to_string(),
-                        other => self
-                            .entities
-                            .get(other)
-                            .cloned()
-                            .ok_or_else(|| Error::InvalidData(format!("entidad desconocida &{other};")))?,
+                        other => self.entities.get(other).cloned().ok_or_else(|| {
+                            Error::InvalidData(format!("entidad desconocida &{other};"))
+                        })?,
                     };
                     out.push_str(&v);
                 }
@@ -156,7 +160,13 @@ impl<'a> Parser<'a> {
 
     fn push(&mut self, kind: Kind, parent: Option<usize>, start: usize) -> usize {
         let id = self.nodes.len();
-        self.nodes.push(Node { kind, parent, children: Vec::new(), span: (start, start), content_end: start });
+        self.nodes.push(Node {
+            kind,
+            parent,
+            children: Vec::new(),
+            span: (start, start),
+            content_end: start,
+        });
         if let Some(p) = parent {
             self.nodes[p].children.push(id);
         }
@@ -202,11 +212,14 @@ impl<'a> Parser<'a> {
                 continue;
             }
             let mut parts = decl.splitn(2, char::is_whitespace);
-            let (Some(name), Some(value)) = (parts.next(), parts.next()) else { continue };
+            let (Some(name), Some(value)) = (parts.next(), parts.next()) else {
+                continue;
+            };
             let value = value.trim();
             if let Some(q) = value.chars().next().filter(|c| *c == '"' || *c == '\'') {
                 if let Some(end) = value[1..].find(q) {
-                    self.entities.insert(name.to_string(), value[1..1 + end].to_string());
+                    self.entities
+                        .insert(name.to_string(), value[1..1 + end].to_string());
                 }
             }
         }
@@ -260,7 +273,10 @@ impl<'a> Parser<'a> {
             }
             self.pos += 1;
             self.skip_ws();
-            let q = *self.b.get(self.pos).ok_or_else(|| Error::InvalidData("XML truncado".into()))?;
+            let q = *self
+                .b
+                .get(self.pos)
+                .ok_or_else(|| Error::InvalidData("XML truncado".into()))?;
             if q != b'"' && q != b'\'' {
                 return err("valor de atributo sin comillas");
             }
@@ -274,7 +290,14 @@ impl<'a> Parser<'a> {
             let value = self.resolve_refs(raw, true)?;
             attrs.push(Attr { name: an, value });
         }
-        let id = self.push(Kind::Element { name: name.clone(), attrs }, parent, start);
+        let id = self.push(
+            Kind::Element {
+                name: name.clone(),
+                attrs,
+            },
+            parent,
+            start,
+        );
         // Content.
         loop {
             if self.pos >= self.b.len() {
@@ -295,7 +318,9 @@ impl<'a> Parser<'a> {
             }
             if self.starts("<![CDATA[") {
                 let end = self.find("]]>")?;
-                let text = self.s[self.pos + 9..end].replace("\r\n", "\n").replace('\r', "\n");
+                let text = self.s[self.pos + 9..end]
+                    .replace("\r\n", "\n")
+                    .replace('\r', "\n");
                 let tstart = self.pos;
                 self.pos = end + 3;
                 self.text(id, text, tstart);
@@ -309,7 +334,10 @@ impl<'a> Parser<'a> {
                 continue;
             }
             let tstart = self.pos;
-            let end = self.s[self.pos..].find('<').map(|i| self.pos + i).unwrap_or(self.s.len());
+            let end = self.s[self.pos..]
+                .find('<')
+                .map(|i| self.pos + i)
+                .unwrap_or(self.s.len());
             let text = self.resolve_refs(&self.s[self.pos..end], false)?;
             self.pos = end;
             self.text(id, text, tstart);
@@ -339,7 +367,13 @@ pub fn decode(bytes: &[u8]) -> Result<(String, Option<String>)> {
         let le = bytes[0] == 0xff;
         let units: Vec<u16> = bytes[2..]
             .chunks(2)
-            .map(|c| if le { u16::from_le_bytes([c[0], *c.get(1).unwrap_or(&0)]) } else { u16::from_be_bytes([c[0], *c.get(1).unwrap_or(&0)]) })
+            .map(|c| {
+                if le {
+                    u16::from_le_bytes([c[0], *c.get(1).unwrap_or(&0)])
+                } else {
+                    u16::from_be_bytes([c[0], *c.get(1).unwrap_or(&0)])
+                }
+            })
             .collect();
         let s = String::from_utf16(&units).map_err(|e| Error::InvalidData(e.to_string()))?;
         return Ok((s, Some("UTF-16".into())));
@@ -397,7 +431,13 @@ impl Document {
     }
 
     pub fn parse_str(source: String, encoding: Option<String>) -> Result<Self> {
-        let mut p = Parser { s: &source, b: source.as_bytes(), pos: 0, nodes: Vec::new(), entities: HashMap::new() };
+        let mut p = Parser {
+            s: &source,
+            b: source.as_bytes(),
+            pos: 0,
+            nodes: Vec::new(),
+            entities: HashMap::new(),
+        };
         let mut top = Vec::new();
         let mut root = None;
         let mut has_declaration = false;
@@ -430,7 +470,14 @@ impl Document {
         }
         let root = root.ok_or_else(|| Error::InvalidData("XML sin elemento raiz".into()))?;
         let nodes = p.nodes;
-        Ok(Self { nodes, top, root, source, encoding, has_declaration })
+        Ok(Self {
+            nodes,
+            top,
+            root,
+            source,
+            encoding,
+            has_declaration,
+        })
     }
 
     pub fn node(&self, id: usize) -> &Node {
@@ -452,7 +499,10 @@ impl Document {
     }
 
     pub fn attr(&self, id: usize, name: &str) -> Option<&str> {
-        self.attrs(id).iter().find(|a| a.name == name).map(|a| a.value.as_str())
+        self.attrs(id)
+            .iter()
+            .find(|a| a.name == name)
+            .map(|a| a.value.as_str())
     }
 
     /// Resolves a prefix (`""` for the default namespace) in the scope of element `id`.
@@ -460,7 +510,11 @@ impl Document {
         if prefix == "xml" {
             return Some(XMLNS_XML.to_string());
         }
-        let key = if prefix.is_empty() { "xmlns".to_string() } else { format!("xmlns:{prefix}") };
+        let key = if prefix.is_empty() {
+            "xmlns".to_string()
+        } else {
+            format!("xmlns:{prefix}")
+        };
         let mut cur = Some(id);
         while let Some(n) = cur {
             if let Some(v) = self.attr(n, &key) {
@@ -480,12 +534,17 @@ impl Document {
     }
 
     pub fn is_element(&self, id: usize, ns: &str, local: &str) -> bool {
-        self.expanded_name(id).is_some_and(|(n, l)| n == ns && l == local)
+        self.expanded_name(id)
+            .is_some_and(|(n, l)| n == ns && l == local)
     }
 
     /// Element children of `id`.
     pub fn element_children(&self, id: usize) -> impl Iterator<Item = usize> + '_ {
-        self.nodes[id].children.iter().copied().filter(|c| matches!(self.nodes[*c].kind, Kind::Element { .. }))
+        self.nodes[id]
+            .children
+            .iter()
+            .copied()
+            .filter(|c| matches!(self.nodes[*c].kind, Kind::Element { .. }))
     }
 
     /// All elements in document order (pre-order).
@@ -505,9 +564,11 @@ impl Document {
 
     /// Element whose `Id`/`ID`/`id` attribute equals `value`.
     pub fn find_by_id(&self, value: &str) -> Option<usize> {
-        self.descendants(self.root)
-            .into_iter()
-            .find(|&n| ["Id", "ID", "id"].iter().any(|k| self.attr(n, k) == Some(value)))
+        self.descendants(self.root).into_iter().find(|&n| {
+            ["Id", "ID", "id"]
+                .iter()
+                .any(|k| self.attr(n, k) == Some(value))
+        })
     }
 
     pub fn text_content(&self, id: usize) -> String {
@@ -555,10 +616,16 @@ mod tests {
         .unwrap();
         assert_eq!(d.name(d.root), Some("a"));
         let b = d.element_children(d.root).next().unwrap();
-        assert_eq!(d.expanded_name(b).unwrap(), ("urn:x".to_string(), "b".to_string()));
+        assert_eq!(
+            d.expanded_name(b).unwrap(),
+            ("urn:x".to_string(), "b".to_string())
+        );
         assert_eq!(d.attr(b, "at"), Some("1 & 2"));
         assert_eq!(d.text_content(b), "tv<c>");
         assert_eq!(d.find_by_id("r"), Some(d.root));
-        assert_eq!(d.outer_source(d.root).len(), d.source.len() - d.nodes[d.root].span.0);
+        assert_eq!(
+            d.outer_source(d.root).len(),
+            d.source.len() - d.nodes[d.root].span.0
+        );
     }
 }

@@ -54,30 +54,47 @@ impl XadesConfig {
             other => return Err(Error::UnsupportedFormat(format!("format={other}"))),
         };
         let references_digest = match p.get_trimmed("referencesDigestMethod") {
-            Some(uri) => DigestAlgorithm::from_xml_uri(uri)
-                .ok_or_else(|| Error::UnsupportedAlgorithm(format!("referencesDigestMethod={uri}")))?,
+            Some(uri) => DigestAlgorithm::from_xml_uri(uri).ok_or_else(|| {
+                Error::UnsupportedAlgorithm(format!("referencesDigestMethod={uri}"))
+            })?,
             None => DigestAlgorithm::Sha512,
         };
-        let c14n = p.get_trimmed("canonicalizationAlgorithm").unwrap_or(crate::xml::c14n::C14N).to_string();
+        let c14n = p
+            .get_trimmed("canonicalizationAlgorithm")
+            .unwrap_or(crate::xml::c14n::C14N)
+            .to_string();
         let (c14n_transform, signed_info_c14n) = if c14n.eq_ignore_ascii_case("none") {
             (None, crate::xml::c14n::C14N.to_string())
         } else {
             if crate::xml::c14n::Method::from_uri(&c14n).is_none() {
-                return Err(Error::UnsupportedAlgorithm(format!("canonicalizationAlgorithm={c14n}")));
+                return Err(Error::UnsupportedAlgorithm(format!(
+                    "canonicalizationAlgorithm={c14n}"
+                )));
             }
             (Some(c14n.clone()), c14n)
         };
-        let baseline = p.get_trimmed("profile").is_some_and(|v| v.eq_ignore_ascii_case("baseline"));
+        let baseline = p
+            .get_trimmed("profile")
+            .is_some_and(|v| v.eq_ignore_ascii_case("baseline"));
         let roles = p
             .get_trimmed("signerClaimedRoles")
-            .map(|r| r.split('|').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect())
+            .map(|r| {
+                r.split('|')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+                    .collect()
+            })
             .unwrap_or_default();
         Ok(Self {
             packaging,
             references_digest,
             c14n_transform,
             signed_info_c14n,
-            xades_ns: p.get_trimmed("xadesNamespace").unwrap_or(NS_1_3_2).to_string(),
+            xades_ns: p
+                .get_trimmed("xadesNamespace")
+                .unwrap_or(NS_1_3_2)
+                .to_string(),
             signed_properties_type: p
                 .get_trimmed("signedPropertiesTypeUrl")
                 .unwrap_or(SIGNED_PROPERTIES_TYPE)
@@ -99,12 +116,21 @@ impl XadesConfig {
             policy: AdesPolicy::from_params(&p)?,
             claimed_roles: roles,
             city: p.get_trimmed("signatureProductionCity").map(str::to_string),
-            province: p.get_trimmed("signatureProductionProvince").map(str::to_string),
-            postal_code: p.get_trimmed("signatureProductionPostalCode").map(str::to_string),
-            country: p.get_trimmed("signatureProductionCountry").map(str::to_string),
+            province: p
+                .get_trimmed("signatureProductionProvince")
+                .map(str::to_string),
+            postal_code: p
+                .get_trimmed("signatureProductionPostalCode")
+                .map(str::to_string),
+            country: p
+                .get_trimmed("signatureProductionCountry")
+                .map(str::to_string),
             facturae,
             avoid_xpath_on_enveloped: p.get_bool_or("avoidXpathExtraTransformsOnEnveloped", false),
-            root_name: p.get_trimmed("RootXmlNodeName").unwrap_or("AFIRMA").to_string(),
+            root_name: p
+                .get_trimmed("RootXmlNodeName")
+                .unwrap_or("AFIRMA")
+                .to_string(),
         })
     }
 }

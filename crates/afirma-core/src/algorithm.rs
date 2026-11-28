@@ -120,8 +120,10 @@ pub struct SignatureAlgorithm {
 }
 
 impl SignatureAlgorithm {
-    pub const DEFAULT: SignatureAlgorithm =
-        SignatureAlgorithm { digest: DigestAlgorithm::Sha512, key: KeyAlgorithm::Rsa };
+    pub const DEFAULT: SignatureAlgorithm = SignatureAlgorithm {
+        digest: DigestAlgorithm::Sha512,
+        key: KeyAlgorithm::Rsa,
+    };
 
     /// Parses `SHAxwithRSA`, `SHAxwithECDSA` or a bare digest name (`SHA256`), the latter
     /// combined later with the key type (`composeSignatureAlgorithmName` in Java).
@@ -141,13 +143,19 @@ impl SignatureAlgorithm {
             };
             Ok(Self { digest, key })
         } else {
-            Ok(Self { digest: DigestAlgorithm::parse(n)?, key: KeyAlgorithm::Rsa })
+            Ok(Self {
+                digest: DigestAlgorithm::parse(n)?,
+                key: KeyAlgorithm::Rsa,
+            })
         }
     }
 
     /// Re-targets the algorithm to the actual key type.
     pub fn with_key(self, key: KeyAlgorithm) -> Self {
-        Self { digest: self.digest, key }
+        Self {
+            digest: self.digest,
+            key,
+        }
     }
 
     pub fn name(self) -> String {
@@ -171,14 +179,30 @@ impl SignatureAlgorithm {
     /// XMLDSig signature method URI.
     pub fn xml_uri(self) -> &'static str {
         match (self.key, self.digest) {
-            (KeyAlgorithm::Rsa, DigestAlgorithm::Sha1) => "http://www.w3.org/2000/09/xmldsig#rsa-sha1",
-            (KeyAlgorithm::Rsa, DigestAlgorithm::Sha256) => "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256",
-            (KeyAlgorithm::Rsa, DigestAlgorithm::Sha384) => "http://www.w3.org/2001/04/xmldsig-more#rsa-sha384",
-            (KeyAlgorithm::Rsa, DigestAlgorithm::Sha512) => "http://www.w3.org/2001/04/xmldsig-more#rsa-sha512",
-            (KeyAlgorithm::Ec, DigestAlgorithm::Sha1) => "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha1",
-            (KeyAlgorithm::Ec, DigestAlgorithm::Sha256) => "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha256",
-            (KeyAlgorithm::Ec, DigestAlgorithm::Sha384) => "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha384",
-            (KeyAlgorithm::Ec, DigestAlgorithm::Sha512) => "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha512",
+            (KeyAlgorithm::Rsa, DigestAlgorithm::Sha1) => {
+                "http://www.w3.org/2000/09/xmldsig#rsa-sha1"
+            }
+            (KeyAlgorithm::Rsa, DigestAlgorithm::Sha256) => {
+                "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"
+            }
+            (KeyAlgorithm::Rsa, DigestAlgorithm::Sha384) => {
+                "http://www.w3.org/2001/04/xmldsig-more#rsa-sha384"
+            }
+            (KeyAlgorithm::Rsa, DigestAlgorithm::Sha512) => {
+                "http://www.w3.org/2001/04/xmldsig-more#rsa-sha512"
+            }
+            (KeyAlgorithm::Ec, DigestAlgorithm::Sha1) => {
+                "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha1"
+            }
+            (KeyAlgorithm::Ec, DigestAlgorithm::Sha256) => {
+                "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha256"
+            }
+            (KeyAlgorithm::Ec, DigestAlgorithm::Sha384) => {
+                "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha384"
+            }
+            (KeyAlgorithm::Ec, DigestAlgorithm::Sha512) => {
+                "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha512"
+            }
         }
     }
 }
@@ -192,12 +216,18 @@ mod tests {
         let a = SignatureAlgorithm::parse("SHA256withRSA").unwrap();
         assert_eq!(a.digest, DigestAlgorithm::Sha256);
         assert_eq!(a.name(), "SHA256withRSA");
-        assert_eq!(SignatureAlgorithm::parse("sha512").unwrap().digest, DigestAlgorithm::Sha512);
+        assert_eq!(
+            SignatureAlgorithm::parse("sha512").unwrap().digest,
+            DigestAlgorithm::Sha512
+        );
         assert_eq!(
             SignatureAlgorithm::parse("SHA384withECDSA").unwrap().key,
             KeyAlgorithm::Ec
         );
         assert!(SignatureAlgorithm::parse("MD5withRSA").is_err());
-        assert_eq!(DigestAlgorithm::parse("SHA-256").unwrap(), DigestAlgorithm::Sha256);
+        assert_eq!(
+            DigestAlgorithm::parse("SHA-256").unwrap(),
+            DigestAlgorithm::Sha256
+        );
     }
 }

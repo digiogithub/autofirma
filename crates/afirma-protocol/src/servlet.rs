@@ -12,10 +12,19 @@ pub fn validate_url(
     let decoded = crate::url::url_decode(url.trim());
     let u = decoded.as_str();
     let lower = u.to_ascii_lowercase();
-    if !(lower.starts_with("http://") || lower.starts_with("https://")) || u.contains('?') || u.contains('=') {
+    if !(lower.starts_with("http://") || lower.starts_with("https://"))
+        || u.contains('?')
+        || u.contains('=')
+    {
         return Err(ProtocolError::with_detail(invalid, u.to_string()));
     }
-    let host = lower.split("://").nth(1).unwrap_or("").split(['/', ':']).next().unwrap_or("");
+    let host = lower
+        .split("://")
+        .nth(1)
+        .unwrap_or("")
+        .split(['/', ':'])
+        .next()
+        .unwrap_or("");
     if host == "localhost" || host == "127.0.0.1" {
         return Err(ProtocolError::with_detail(local, u.to_string()));
     }
@@ -31,14 +40,23 @@ fn agent(timeout: Option<Duration>) -> ureq::Agent {
 }
 
 /// POSTs a form body (already encoded) and returns the response text.
-pub fn post_form(url: &str, body: &str, timeout: Option<Duration>) -> Result<(u16, String), String> {
+pub fn post_form(
+    url: &str,
+    body: &str,
+    timeout: Option<Duration>,
+) -> Result<(u16, String), String> {
     let mut resp = agent(timeout)
         .post(url)
         .header("Content-Type", "application/x-www-form-urlencoded")
         .send(body)
         .map_err(|e| e.to_string())?;
     let status = resp.status().as_u16();
-    let text = resp.body_mut().with_config().limit(256 * 1024 * 1024).read_to_string().map_err(|e| e.to_string())?;
+    let text = resp
+        .body_mut()
+        .with_config()
+        .limit(256 * 1024 * 1024)
+        .read_to_string()
+        .map_err(|e| e.to_string())?;
     Ok((status, text))
 }
 
@@ -47,7 +65,11 @@ pub fn get(url: &str, timeout: Option<Duration>) -> Result<Vec<u8>, String> {
     if resp.status().as_u16() >= 400 {
         return Err(format!("HTTP {}", resp.status()));
     }
-    resp.body_mut().with_config().limit(256 * 1024 * 1024).read_to_vec().map_err(|e| e.to_string())
+    resp.body_mut()
+        .with_config()
+        .limit(256 * 1024 * 1024)
+        .read_to_vec()
+        .map_err(|e| e.to_string())
 }
 
 /// `op=put&v=1_0&id=<id>&dat=<data>` (the data is sent as is: URL-safe Base64 or cipher text).
@@ -106,12 +128,33 @@ mod tests {
 
     #[test]
     fn url_validation() {
-        assert!(validate_url("https://sede.example.es/StorageService", errors::INVALID_STORAGE_URL, errors::LOCAL_STORAGE_URL).is_ok());
+        assert!(validate_url(
+            "https://sede.example.es/StorageService",
+            errors::INVALID_STORAGE_URL,
+            errors::LOCAL_STORAGE_URL
+        )
+        .is_ok());
         assert_eq!(
-            validate_url("http://127.0.0.1/x", errors::INVALID_STORAGE_URL, errors::LOCAL_STORAGE_URL).unwrap_err().key,
+            validate_url(
+                "http://127.0.0.1/x",
+                errors::INVALID_STORAGE_URL,
+                errors::LOCAL_STORAGE_URL
+            )
+            .unwrap_err()
+            .key,
             errors::LOCAL_STORAGE_URL
         );
-        assert!(validate_url("ftp://x/y", errors::INVALID_STORAGE_URL, errors::LOCAL_STORAGE_URL).is_err());
-        assert!(validate_url("https://x/y?a=b", errors::INVALID_STORAGE_URL, errors::LOCAL_STORAGE_URL).is_err());
+        assert!(validate_url(
+            "ftp://x/y",
+            errors::INVALID_STORAGE_URL,
+            errors::LOCAL_STORAGE_URL
+        )
+        .is_err());
+        assert!(validate_url(
+            "https://x/y?a=b",
+            errors::INVALID_STORAGE_URL,
+            errors::LOCAL_STORAGE_URL
+        )
+        .is_err());
     }
 }

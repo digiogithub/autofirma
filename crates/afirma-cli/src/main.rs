@@ -47,8 +47,20 @@ impl Command {
 }
 
 const VALUE_OPTIONS: &[&str] = &[
-    "-i", "-o", "-algorithm", "-format", "-config", "-store", "-password", "-alias", "-filter",
-    "-operation", "-preurl", "-posturl", "-hformat", "-halgorithm",
+    "-i",
+    "-o",
+    "-algorithm",
+    "-format",
+    "-config",
+    "-store",
+    "-password",
+    "-alias",
+    "-filter",
+    "-operation",
+    "-preurl",
+    "-posturl",
+    "-hformat",
+    "-halgorithm",
 ];
 const FLAG_OPTIONS: &[&str] = &["-gui", "-certgui", "-xml", "-help", "-r"];
 
@@ -67,7 +79,9 @@ impl Args {
         while i < raw.len() {
             let a = raw[i].as_str();
             if VALUE_OPTIONS.contains(&a) {
-                let v = raw.get(i + 1).ok_or_else(|| fmt(messages::UNKNOWN_PARAM, &[a]))?;
+                let v = raw
+                    .get(i + 1)
+                    .ok_or_else(|| fmt(messages::UNKNOWN_PARAM, &[a]))?;
                 if values.insert(a.to_string(), v.clone()).is_some() {
                     return Err(fmt(messages::DUPLICATED_PARAM, &[a]));
                 }
@@ -82,7 +96,11 @@ impl Args {
                 return Err(fmt(messages::UNKNOWN_PARAM, &[a]));
             }
         }
-        Ok(Self { values, flags, free })
+        Ok(Self {
+            values,
+            flags,
+            free,
+        })
     }
 
     fn get(&self, k: &str) -> Option<&str> {
@@ -118,9 +136,14 @@ fn run(raw: &[String]) -> Result<String, String> {
         return Ok(format!("autofirma {}", env!("CARGO_PKG_VERSION")));
     }
     let Some(cmd) = Command::parse(cmd_name) else {
-        return Err(format!("{}\n{}", fmt(messages::UNKNOWN_COMMAND, &[cmd_name]), messages::HELP_GENERAL.trim_end()));
+        return Err(format!(
+            "{}\n{}",
+            fmt(messages::UNKNOWN_COMMAND, &[cmd_name]),
+            messages::HELP_GENERAL.trim_end()
+        ));
     };
-    let args = Args::parse(&raw[1..]).map_err(|e| format!("{e}\n{}", messages::help(cmd_name).trim_end()))?;
+    let args = Args::parse(&raw[1..])
+        .map_err(|e| format!("{e}\n{}", messages::help(cmd_name).trim_end()))?;
     if args.flag("-help") {
         return Ok(messages::help(cmd_name).trim_end().to_string());
     }
@@ -129,7 +152,9 @@ fn run(raw: &[String]) -> Result<String, String> {
     }
     let with_help = |e: String| format!("{e}\n{}", messages::help(cmd_name).trim_end());
     match cmd {
-        Command::Sign | Command::Cosign | Command::Countersign => sign_command(cmd, &args, with_help),
+        Command::Sign | Command::Cosign | Command::Countersign => {
+            sign_command(cmd, &args, with_help)
+        }
         Command::ListAliases => list_aliases(&args),
         Command::Verify => verify(&args),
         Command::BatchSign => batch_sign(&args, with_help),
@@ -168,7 +193,13 @@ fn open_store(args: &Args) -> Result<Box<dyn KeyStore>, String> {
     let pw = move |_: &StoreKind| password.clone().or(Some(String::new()));
     system::open(&kind, &pw).map_err(|e| match (e, &kind) {
         (Error::KeystoreLocked, StoreKind::Pkcs12(_)) => messages::BAD_P12_PASSWORD.to_string(),
-        (e, _) => format!("{}: {e}", fmt(messages::STORE_UNAVAILABLE, &[args.get("-store").unwrap_or("auto")])),
+        (e, _) => format!(
+            "{}: {e}",
+            fmt(
+                messages::STORE_UNAVAILABLE,
+                &[args.get("-store").unwrap_or("auto")]
+            )
+        ),
     })
 }
 
@@ -182,8 +213,12 @@ fn select_key(args: &Args, store: &dyn KeyStore) -> Result<KeyEntry, String> {
             .ok_or_else(|| fmt(messages::ALIAS_NOT_FOUND, &[a])),
         (None, Some(f)) => {
             let filter = CertFilter::from_value(f);
-            let mut m: Vec<KeyEntry> =
-                store.entries().map_err(|e| e.to_string())?.into_iter().filter(|e| filter.matches(e.certificate())).collect();
+            let mut m: Vec<KeyEntry> = store
+                .entries()
+                .map_err(|e| e.to_string())?
+                .into_iter()
+                .filter(|e| filter.matches(e.certificate()))
+                .collect();
             match m.len() {
                 0 => Err(messages::NO_CERT_FOR_FILTER.into()),
                 1 => Ok(m.remove(0)),
@@ -194,7 +229,8 @@ fn select_key(args: &Args, store: &dyn KeyStore) -> Result<KeyEntry, String> {
 }
 
 fn parse_config(text: Option<&str>) -> ExtraParams {
-    text.map(|t| Properties::parse(&t.replace("\\n", "\n"))).unwrap_or_default()
+    text.map(|t| Properties::parse(&t.replace("\\n", "\n")))
+        .unwrap_or_default()
 }
 
 fn parse_algorithm(args: &Args) -> Result<SignatureAlgorithm, String> {
@@ -205,24 +241,45 @@ fn resolve_format(cmd: Command, name: &str, data: &[u8]) -> Result<SignFormat, S
     if name.eq_ignore_ascii_case("auto") {
         return match cmd {
             Command::Sign => Ok(SignFormat::auto_for_data(data)),
-            _ => SignFormat::detect_signature(data).ok_or_else(|| fmt(messages::UNSUPPORTED_FORMAT, &[name])),
+            _ => SignFormat::detect_signature(data)
+                .ok_or_else(|| fmt(messages::UNSUPPORTED_FORMAT, &[name])),
         };
     }
     SignFormat::parse(name).map_err(|_| fmt(messages::UNSUPPORTED_FORMAT, &[name]))
 }
 
-fn do_sign(cmd: Command, format: SignFormat, data: &[u8], entry: &KeyEntry, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>, String> {
+fn do_sign(
+    cmd: Command,
+    format: SignFormat,
+    data: &[u8],
+    entry: &KeyEntry,
+    algo: SignatureAlgorithm,
+    params: &ExtraParams,
+) -> Result<Vec<u8>, String> {
     let key = entry.key.as_ref();
     match cmd {
         Command::Sign => ops::sign(format, data, key, algo, params),
         Command::Cosign => ops::cosign(format, data, None, key, algo, params),
-        _ => ops::countersign(format, data, CounterSignTarget::from_param(params.get("target")), key, algo, params),
+        _ => ops::countersign(
+            format,
+            data,
+            CounterSignTarget::from_param(params.get("target")),
+            key,
+            algo,
+            params,
+        ),
     }
     .map_err(|e| fmt(messages::SIGN_ERROR, &[&e.to_string()]))
 }
 
-fn sign_command(cmd: Command, args: &Args, with_help: impl Fn(String) -> String) -> Result<String, String> {
-    let input = args.get("-i").ok_or_else(|| with_help(messages::NO_INPUT.into()))?;
+fn sign_command(
+    cmd: Command,
+    args: &Args,
+    with_help: impl Fn(String) -> String,
+) -> Result<String, String> {
+    let input = args
+        .get("-i")
+        .ok_or_else(|| with_help(messages::NO_INPUT.into()))?;
     let xml = args.flag("-xml");
     let output = args.get("-o");
     if output.is_none() && !xml {
@@ -239,7 +296,16 @@ fn sign_command(cmd: Command, args: &Args, with_help: impl Fn(String) -> String)
     let format_name = args.get("-format").unwrap_or("auto");
     if in_path.is_dir() {
         let out_dir = PathBuf::from(output.ok_or_else(|| with_help(messages::NO_OUTPUT.into()))?);
-        return sign_directory(cmd, in_path, &out_dir, args.flag("-r"), format_name, &entry, algo, &params);
+        return sign_directory(
+            cmd,
+            in_path,
+            &out_dir,
+            args.flag("-r"),
+            format_name,
+            &entry,
+            algo,
+            &params,
+        );
     }
     let data = std::fs::read(input).map_err(|_| fmt(messages::INPUT_NOT_FOUND, &[input]))?;
     let format = resolve_format(cmd, format_name, &data)?;
@@ -302,7 +368,9 @@ fn sign_directory(
                 SignFormat::Pades => format!("{}.{infix}.pdf", name.trim_end_matches(".pdf")),
                 f => format!("{name}.{infix}.{}", f.signed_extension()),
             };
-            let target = out_dir.join(rel.parent().unwrap_or(Path::new(""))).join(out_name);
+            let target = out_dir
+                .join(rel.parent().unwrap_or(Path::new("")))
+                .join(out_name);
             std::fs::create_dir_all(target.parent().unwrap()).map_err(|e| e.to_string())?;
             std::fs::write(&target, sig).map_err(|e| e.to_string())?;
             Ok(target)
@@ -328,8 +396,13 @@ fn list_aliases(args: &Args) -> Result<String, String> {
     let store = open_store(args)?;
     let entries = store.entries().map_err(|e| e.to_string())?;
     if args.flag("-xml") {
-        let aliases: String = entries.iter().map(|e| format!("<alias>{}</alias>", e.alias)).collect();
-        return Ok(format!("<afirma><result>ok</result><response>{aliases}</response></afirma>"));
+        let aliases: String = entries
+            .iter()
+            .map(|e| format!("<alias>{}</alias>", e.alias))
+            .collect();
+        return Ok(format!(
+            "<afirma><result>ok</result><response>{aliases}</response></afirma>"
+        ));
     }
     let mut s: String = entries.iter().map(|e| format!("{}\n", e.alias)).collect();
     // The original prints an empty line after the list.
@@ -348,7 +421,10 @@ fn verify(args: &Args) -> Result<String, String> {
     })?;
     if report.is_valid() {
         if report.incomplete {
-            return Ok(format!("{}\nFirma valida", afirma_signers::verify::MSG_INCOMPLETE));
+            return Ok(format!(
+                "{}\nFirma valida",
+                afirma_signers::verify::MSG_INCOMPLETE
+            ));
         }
         return Ok("Firma valida".to_string());
     }
@@ -364,7 +440,9 @@ fn verify(args: &Args) -> Result<String, String> {
 }
 
 fn batch_sign(args: &Args, with_help: impl Fn(String) -> String) -> Result<String, String> {
-    let input = args.get("-i").ok_or_else(|| with_help(messages::NO_INPUT.into()))?;
+    let input = args
+        .get("-i")
+        .ok_or_else(|| with_help(messages::NO_INPUT.into()))?;
     let (pre, post) = match (args.get("-preurl"), args.get("-posturl")) {
         (Some(a), Some(b)) => (a, b),
         _ => return Err(with_help(messages::NO_BATCH_URLS.into())),
@@ -376,13 +454,18 @@ fn batch_sign(args: &Args, with_help: impl Fn(String) -> String) -> Result<Strin
     }
     let raw = std::fs::read(input).map_err(|_| fmt(messages::INPUT_NOT_FOUND, &[input]))?;
     let text = String::from_utf8_lossy(&raw).trim().to_string();
-    let definition = if text.starts_with('{') || text.starts_with('<') { raw.clone() } else { b64::decode(&text).map_err(|e| e.to_string())? };
+    let definition = if text.starts_with('{') || text.starts_with('<') {
+        raw.clone()
+    } else {
+        b64::decode(&text).map_err(|e| e.to_string())?
+    };
     if definition.iter().find(|b| !b.is_ascii_whitespace()) != Some(&b'{') {
         return Err("Los lotes XML no estan soportados; use un lote JSON".into());
     }
     let store = open_store(args)?;
     let entry = select_key(args, store.as_ref())?;
-    let result = afirma_batch::client::sign_batch(&definition, pre, post, entry.key.as_ref()).map_err(|e| fmt(messages::SIGN_ERROR, &[&e.to_string()]))?;
+    let result = afirma_batch::client::sign_batch(&definition, pre, post, entry.key.as_ref())
+        .map_err(|e| fmt(messages::SIGN_ERROR, &[&e.to_string()]))?;
     if let Some(o) = args.get("-o") {
         std::fs::write(o, &result).map_err(|_| fmt(messages::CANT_WRITE_OUTPUT, &[o]))?;
     }
@@ -393,7 +476,11 @@ fn batch_sign(args: &Args, with_help: impl Fn(String) -> String) -> Result<Strin
             b64::encode(result.as_bytes())
         ));
     }
-    Ok(if args.get("-o").is_some() { messages::SUCCESS.to_string() } else { result })
+    Ok(if args.get("-o").is_some() {
+        messages::SUCCESS.to_string()
+    } else {
+        result
+    })
 }
 
 /// Headless interaction for `protocol`: certificate from `-alias`/`-filter`/single entry,
@@ -405,34 +492,62 @@ struct CliUi {
 }
 
 impl afirma_protocol::dispatcher::Interaction for CliUi {
-    fn select_certificate(&self, entries: &[KeyEntry], _: bool) -> Result<KeyEntry, afirma_protocol::ProtocolError> {
+    fn select_certificate(
+        &self,
+        entries: &[KeyEntry],
+        _: bool,
+    ) -> Result<KeyEntry, afirma_protocol::ProtocolError> {
         use afirma_protocol::{errors, ProtocolError};
         let pick = |v: Vec<&KeyEntry>| match v.len() {
             1 => Ok(v[0].clone()),
             0 => Err(ProtocolError::new(errors::NO_CERTS_SIGNING)),
-            _ => Err(ProtocolError::with_detail(errors::CANCELLED, messages::MANY_CERTS_FOR_FILTER)),
+            _ => Err(ProtocolError::with_detail(
+                errors::CANCELLED,
+                messages::MANY_CERTS_FOR_FILTER,
+            )),
         };
         match (&self.alias, &self.filter) {
             (Some(a), _) => pick(entries.iter().filter(|e| &e.alias == a).collect()),
             (None, Some(f)) => {
                 let filter = CertFilter::from_value(f);
-                pick(entries.iter().filter(|e| filter.matches(e.certificate())).collect())
+                pick(
+                    entries
+                        .iter()
+                        .filter(|e| filter.matches(e.certificate()))
+                        .collect(),
+                )
             }
             (None, None) => pick(entries.iter().collect()),
         }
     }
 
-    fn load_files(&self, _: &afirma_protocol::dispatcher::FileRequest) -> Result<Vec<(String, Vec<u8>)>, afirma_protocol::ProtocolError> {
-        Err(afirma_protocol::ProtocolError::new(afirma_protocol::errors::CANCELLED))
+    fn load_files(
+        &self,
+        _: &afirma_protocol::dispatcher::FileRequest,
+    ) -> Result<Vec<(String, Vec<u8>)>, afirma_protocol::ProtocolError> {
+        Err(afirma_protocol::ProtocolError::new(
+            afirma_protocol::errors::CANCELLED,
+        ))
     }
 
-    fn save_file(&self, req: &afirma_protocol::dispatcher::FileRequest, data: &[u8]) -> Result<(), afirma_protocol::ProtocolError> {
+    fn save_file(
+        &self,
+        req: &afirma_protocol::dispatcher::FileRequest,
+        data: &[u8],
+    ) -> Result<(), afirma_protocol::ProtocolError> {
         let path = self
             .output
             .clone()
             .or_else(|| req.filename.as_ref().map(PathBuf::from))
-            .ok_or_else(|| afirma_protocol::ProtocolError::new(afirma_protocol::errors::CANCELLED))?;
-        std::fs::write(path, data).map_err(|e| afirma_protocol::ProtocolError::with_detail(afirma_protocol::errors::CANT_SAVE_FILE, e.to_string()))
+            .ok_or_else(|| {
+                afirma_protocol::ProtocolError::new(afirma_protocol::errors::CANCELLED)
+            })?;
+        std::fs::write(path, data).map_err(|e| {
+            afirma_protocol::ProtocolError::with_detail(
+                afirma_protocol::errors::CANT_SAVE_FILE,
+                e.to_string(),
+            )
+        })
     }
 }
 
@@ -442,24 +557,36 @@ struct CliStores {
 }
 
 impl afirma_protocol::dispatcher::KeyStoreProvider for CliStores {
-    fn open(&self, name: Option<&str>, lib: Option<&str>) -> Result<Box<dyn KeyStore>, afirma_protocol::ProtocolError> {
+    fn open(
+        &self,
+        name: Option<&str>,
+        lib: Option<&str>,
+    ) -> Result<Box<dyn KeyStore>, afirma_protocol::ProtocolError> {
         let kind = match name {
-            Some(n) => StoreKind::parse(Some(n), lib).map_err(|e| afirma_protocol::errors::from_core(&e))?,
+            Some(n) => StoreKind::parse(Some(n), lib)
+                .map_err(|e| afirma_protocol::errors::from_core(&e))?,
             None => self.kind.clone(),
         };
         let pw = self.password.clone();
-        system::open(&kind, &move |_| pw.clone().or(Some(String::new()))).map_err(|e| afirma_protocol::errors::from_core(&e))
+        system::open(&kind, &move |_| pw.clone().or(Some(String::new())))
+            .map_err(|e| afirma_protocol::errors::from_core(&e))
     }
 }
 
 fn protocol(args: &Args) -> Result<String, String> {
-    let url = args.free.first().ok_or("Indique la URL afirma:// a procesar")?;
+    let url = args
+        .free
+        .first()
+        .ok_or("Indique la URL afirma:// a procesar")?;
     let ui = Arc::new(CliUi {
         alias: args.get("-alias").map(str::to_string),
         filter: args.get("-filter").map(str::to_string),
         output: args.get("-o").map(PathBuf::from),
     });
-    let stores = Arc::new(CliStores { kind: store_kind(args)?, password: args.get("-password").map(str::to_string) });
+    let stores = Arc::new(CliStores {
+        kind: store_kind(args)?,
+        password: args.get("-password").map(str::to_string),
+    });
     let d = afirma_protocol::dispatcher::Dispatcher::new(ui, stores);
     let req = afirma_protocol::url::parse(url).map_err(|e| e.to_string())?;
     let channel = if req.get("stservlet").is_some() && req.get("id").is_some() {
@@ -467,8 +594,9 @@ fn protocol(args: &Args) -> Result<String, String> {
     } else {
         afirma_protocol::dispatcher::Channel::Local
     };
-    let version = afirma_protocol::ProtocolVersion::parse(req.get("v").or(req.get("ver")).unwrap_or("4"))
-        .with_jvc(req.get("jvc").and_then(|j| j.parse().ok()).unwrap_or(4));
+    let version =
+        afirma_protocol::ProtocolVersion::parse(req.get("v").or(req.get("ver")).unwrap_or("4"))
+            .with_jvc(req.get("jvc").and_then(|j| j.parse().ok()).unwrap_or(4));
     let out = d.handle(url, channel, version);
     if out.starts_with("err-") || out.starts_with("SAF_") || out == "CANCEL" {
         Err(out)

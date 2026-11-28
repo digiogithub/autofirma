@@ -44,12 +44,15 @@ impl CadesConfig {
             .map(DigestAlgorithm::parse)
             .transpose()?;
         let implicit = precalculated.is_none()
-            && p.get_trimmed("mode").is_some_and(|m| m.eq_ignore_ascii_case("implicit"));
+            && p.get_trimmed("mode")
+                .is_some_and(|m| m.eq_ignore_ascii_case("implicit"));
         let signing_certificate_v2 = match digest {
             DigestAlgorithm::Sha1 => p.get_bool_or("signingCertificateV2", false),
             _ => true,
         };
-        let content_hint = p.get("includeContentHintAttribute").is_none_or(|v| !v.trim().eq_ignore_ascii_case("false"));
+        let content_hint = p
+            .get("includeContentHintAttribute")
+            .is_none_or(|v| !v.trim().eq_ignore_ascii_case("false"));
         let mime_type_attribute = if p.get_bool_or("includeMimeTypeAttribute", false) {
             Some(
                 p.get_trimmed("mimeType")
@@ -64,18 +67,27 @@ impl CadesConfig {
         };
         let claimed_roles = p
             .get_trimmed("signerClaimedRoles")
-            .map(|r| r.split('|').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect())
+            .map(|r| {
+                r.split('|')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+                    .collect()
+            })
             .unwrap_or_default();
         if let Some(oid) = p.get_trimmed("contentTypeOid") {
             if oid.parse::<const_oid::ObjectIdentifier>().is_err() {
-                return Err(Error::InvalidParameter(format!("contentTypeOid no valido: {oid}")));
+                return Err(Error::InvalidParameter(format!(
+                    "contentTypeOid no valido: {oid}"
+                )));
             }
         }
         Ok(Self {
             implicit,
             precalculated,
             signing_certificate_v2,
-            include_only_signing_certificate: p.get_bool_or("includeOnlySignningCertificate", false),
+            include_only_signing_certificate: p
+                .get_bool_or("includeOnlySignningCertificate", false),
             include_policy_on_signing_certificate: !p
                 .get_bool_or("doNotIncludePolicyOnSigningCertificate", false),
             include_signing_time: p
@@ -88,9 +100,15 @@ impl CadesConfig {
             policy: AdesPolicy::from_params(&p)?,
             claimed_roles,
             production_city: p.get_trimmed("signatureProductionCity").map(str::to_string),
-            production_postal_code: p.get_trimmed("signatureProductionPostalCode").map(str::to_string),
-            production_country: p.get_trimmed("signatureProductionCountry").map(str::to_string),
-            baseline: p.get_trimmed("profile").is_some_and(|v| v.eq_ignore_ascii_case("baseline")),
+            production_postal_code: p
+                .get_trimmed("signatureProductionPostalCode")
+                .map(str::to_string),
+            production_country: p
+                .get_trimmed("signatureProductionCountry")
+                .map(str::to_string),
+            baseline: p
+                .get_trimmed("profile")
+                .is_some_and(|v| v.eq_ignore_ascii_case("baseline")),
         })
     }
 }

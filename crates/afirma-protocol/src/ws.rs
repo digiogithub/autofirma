@@ -35,15 +35,26 @@ impl WsConfig {
         let req = crate::url::parse(url)?;
         let ports: Vec<u16> = req
             .get("ports")
-            .map(|p| p.split(',').filter_map(|x| x.trim().trim_start_matches('-').parse().ok()).collect())
+            .map(|p| {
+                p.split(',')
+                    .filter_map(|x| x.trim().trim_start_matches('-').parse().ok())
+                    .collect()
+            })
             .unwrap_or_default();
         let ports = if ports.is_empty() { vec![63117] } else { ports };
         let jvc: u32 = req.get("jvc").and_then(|j| j.parse().ok()).unwrap_or(1);
-        let version = req.get("v").map(ProtocolVersion::parse).unwrap_or(ProtocolVersion::V0).with_jvc(jvc);
+        let version = req
+            .get("v")
+            .map(ProtocolVersion::parse)
+            .unwrap_or(ProtocolVersion::V0)
+            .with_jvc(jvc);
         if version.major != 3 && version.major != 4 {
             return Err(ProtocolError::new(errors::UNSUPPORTED_PROTOCOL_VERSION));
         }
-        let session_id = req.get("idsession").filter(|s| s.chars().all(|c| c.is_ascii_alphanumeric())).map(str::to_string);
+        let session_id = req
+            .get("idsession")
+            .filter(|s| s.chars().all(|c| c.is_ascii_alphanumeric()))
+            .map(str::to_string);
         Ok(Self {
             ports,
             session_id: if version.major >= 4 { session_id } else { None },
@@ -74,7 +85,11 @@ pub struct WsServer {
 
 impl WsServer {
     /// Binds the first available port of the configuration on 127.0.0.1.
-    pub fn bind(cfg: WsConfig, tls: Arc<rustls::ServerConfig>, dispatcher: Arc<Dispatcher>) -> std::io::Result<Self> {
+    pub fn bind(
+        cfg: WsConfig,
+        tls: Arc<rustls::ServerConfig>,
+        dispatcher: Arc<Dispatcher>,
+    ) -> std::io::Result<Self> {
         let mut last_err = None;
         for p in &cfg.ports {
             match TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], *p))) {
@@ -121,7 +136,9 @@ impl WsServer {
             }
             match self.listener.accept() {
                 Ok((stream, addr)) => {
-                    if !addr.ip().is_loopback() || addr.ip() != std::net::IpAddr::from([127, 0, 0, 1]) {
+                    if !addr.ip().is_loopback()
+                        || addr.ip() != std::net::IpAddr::from([127, 0, 0, 1])
+                    {
                         continue;
                     }
                     let ctx = ConnCtx {
@@ -134,7 +151,9 @@ impl WsServer {
                     };
                     workers.push(std::thread::spawn(move || ctx.serve(stream)));
                 }
-                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(50)),
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(50))
+                }
                 Err(e) => return Err(e),
             }
         }
@@ -159,9 +178,13 @@ impl ConnCtx {
     fn serve(self, stream: TcpStream) {
         let _ = stream.set_nonblocking(false);
         let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
-        let Ok(conn) = rustls::ServerConnection::new(self.tls.clone()) else { return };
+        let Ok(conn) = rustls::ServerConnection::new(self.tls.clone()) else {
+            return;
+        };
         let tls = rustls::StreamOwned::new(conn, stream);
-        let Ok(mut ws) = tungstenite::accept(tls) else { return };
+        let Ok(mut ws) = tungstenite::accept(tls) else {
+            return;
+        };
         let mut idle_since = Instant::now();
         loop {
             if self.stop.load(Ordering::Relaxed) {
@@ -182,7 +205,12 @@ impl ConnCtx {
                 }
                 Ok(Message::Close(_)) => break,
                 Ok(_) => {}
-                Err(tungstenite::Error::Io(e)) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {
+                Err(tungstenite::Error::Io(e))
+                    if matches!(
+                        e.kind(),
+                        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                    ) =>
+                {
                     // Connection lost timeout: 60 s (240 s while a batch may be running).
                     if idle_since.elapsed() > Duration::from_secs(240) {
                         break;
@@ -235,7 +263,8 @@ impl ConnCtx {
             });
             "#wait".into()
         } else {
-            self.dispatcher.handle(&url, Channel::Local, self.cfg.version)
+            self.dispatcher
+                .handle(&url, Channel::Local, self.cfg.version)
         }
     }
 }
@@ -246,9 +275,18 @@ mod tests {
 
     #[test]
     fn session_extraction() {
-        assert_eq!(extract_session("echo=-idsession=abc123@EOF").as_deref(), Some("abc123"));
-        assert_eq!(extract_session("afirma://sign?op=sign&idsession=xyz&format=CAdES").as_deref(), Some("xyz"));
-        let c = WsConfig::from_launch_url("afirma://websocket?ports=50001,50002&v=4&jvc=4&idsession=abc").unwrap();
+        assert_eq!(
+            extract_session("echo=-idsession=abc123@EOF").as_deref(),
+            Some("abc123")
+        );
+        assert_eq!(
+            extract_session("afirma://sign?op=sign&idsession=xyz&format=CAdES").as_deref(),
+            Some("xyz")
+        );
+        let c = WsConfig::from_launch_url(
+            "afirma://websocket?ports=50001,50002&v=4&jvc=4&idsession=abc",
+        )
+        .unwrap();
         assert_eq!(c.ports, vec![50001, 50002]);
         assert!(c.asynchronous);
         assert_eq!(c.version, ProtocolVersion::V4_1);

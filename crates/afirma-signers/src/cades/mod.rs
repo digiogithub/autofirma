@@ -11,7 +11,9 @@ pub use attributes::SignerKind;
 pub use params::CadesConfig;
 
 use crate::CounterSignTarget;
-use afirma_core::{oids, Certificate, DigestAlgorithm, Error, ExtraParams, Result, SignatureAlgorithm, SignerKey};
+use afirma_core::{
+    oids, Certificate, DigestAlgorithm, Error, ExtraParams, Result, SignatureAlgorithm, SignerKey,
+};
 use cms::cert::{CertificateChoices, IssuerAndSerialNumber};
 use cms::content_info::{CmsVersion, ContentInfo};
 use cms::signed_data::{
@@ -29,7 +31,10 @@ pub struct PreSignItem {
 }
 
 fn alg(oid: const_oid::ObjectIdentifier) -> AlgorithmIdentifierOwned {
-    AlgorithmIdentifierOwned { oid, parameters: Some(Any::null()) }
+    AlgorithmIdentifierOwned {
+        oid,
+        parameters: Some(Any::null()),
+    }
 }
 
 fn now() -> time::OffsetDateTime {
@@ -42,7 +47,10 @@ fn signature_alg_id(algo: SignatureAlgorithm, combined: bool) -> AlgorithmIdenti
     match algo.key {
         afirma_core::KeyAlgorithm::Rsa if !combined => alg(oids::RSA_ENCRYPTION),
         afirma_core::KeyAlgorithm::Rsa => alg(algo.oid()),
-        afirma_core::KeyAlgorithm::Ec => AlgorithmIdentifierOwned { oid: algo.oid(), parameters: None },
+        afirma_core::KeyAlgorithm::Ec => AlgorithmIdentifierOwned {
+            oid: algo.oid(),
+            parameters: None,
+        },
     }
 }
 
@@ -81,7 +89,10 @@ fn certificate_set(chain: &[Certificate], only_signing: bool) -> Result<Certific
 }
 
 fn encode_content_info(sd: &SignedData) -> Result<Vec<u8>> {
-    let ci = ContentInfo { content_type: oids::ID_SIGNED_DATA, content: Any::encode_from(sd)? };
+    let ci = ContentInfo {
+        content_type: oids::ID_SIGNED_DATA,
+        content: Any::encode_from(sd)?,
+    };
     Ok(ci.to_der()?)
 }
 
@@ -90,7 +101,9 @@ pub fn parse_signed_data(signature: &[u8]) -> Result<SignedData> {
     let ci = ContentInfo::from_der(signature)
         .map_err(|e| Error::InvalidSignature(format!("no es una firma CMS valida: {e}")))?;
     if ci.content_type != oids::ID_SIGNED_DATA {
-        return Err(Error::InvalidSignature("el ContentInfo no es SignedData".into()));
+        return Err(Error::InvalidSignature(
+            "el ContentInfo no es SignedData".into(),
+        ));
     }
     ci.content
         .decode_as::<SignedData>()
@@ -100,11 +113,15 @@ pub fn parse_signed_data(signature: &[u8]) -> Result<SignedData> {
 /// `true` when the data is a CAdES signature (SignedData whose signers all carry a
 /// signingCertificate or signingCertificateV2 attribute), like `CAdESValidator`.
 pub fn is_cades(data: &[u8]) -> bool {
-    let Ok(sd) = parse_signed_data(data) else { return false };
+    let Ok(sd) = parse_signed_data(data) else {
+        return false;
+    };
     !sd.signer_infos.0.is_empty()
         && sd.signer_infos.0.iter().all(|si| {
             si.signed_attrs.as_ref().is_some_and(|attrs| {
-                attrs.iter().any(|a| a.oid == oids::SIGNING_CERTIFICATE || a.oid == oids::SIGNING_CERTIFICATE_V2)
+                attrs.iter().any(|a| {
+                    a.oid == oids::SIGNING_CERTIFICATE || a.oid == oids::SIGNING_CERTIFICATE_V2
+                })
             })
         })
 }
@@ -112,7 +129,9 @@ pub fn is_cades(data: &[u8]) -> bool {
 /// Embedded content of an implicit signature, if any.
 pub fn embedded_content(sd: &SignedData) -> Option<Vec<u8>> {
     let any = sd.encap_content_info.econtent.as_ref()?;
-    any.decode_as::<OctetString>().ok().map(|o| o.as_bytes().to_vec())
+    any.decode_as::<OctetString>()
+        .ok()
+        .map(|o| o.as_bytes().to_vec())
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -146,13 +165,19 @@ pub fn presign_sign(
         algo.digest,
         &md,
         &cfg,
-        if cfg.precalculated.is_some() { None } else { Some(data) },
+        if cfg.precalculated.is_some() {
+            None
+        } else {
+            Some(data)
+        },
         SignerKind::Data,
         signing_time,
         cfg.include_signing_time,
         cfg.include_content_hint,
     )?;
-    Ok(PreSignItem { signed_attributes: attrs })
+    Ok(PreSignItem {
+        signed_attributes: attrs,
+    })
 }
 
 pub fn postsign_sign(
@@ -164,8 +189,18 @@ pub fn postsign_sign(
     pkcs1: &[u8],
 ) -> Result<Vec<u8>> {
     let cfg = CadesConfig::from_params(params, algo.digest, Some(data))?;
-    let si = build_signer_info(&chain[0], algo.digest, &pre.signed_attributes, pkcs1, signature_alg_id(algo, false))?;
-    let econtent = if cfg.implicit { Some(Any::new(Tag::OctetString, data)?) } else { None };
+    let si = build_signer_info(
+        &chain[0],
+        algo.digest,
+        &pre.signed_attributes,
+        pkcs1,
+        signature_alg_id(algo, false),
+    )?;
+    let econtent = if cfg.implicit {
+        Some(Any::new(Tag::OctetString, data)?)
+    } else {
+        None
+    };
     let mut digest_algorithms = SetOfVec::new();
     digest_algorithms.insert(alg(algo.digest.oid()))?;
     let mut signer_infos = SetOfVec::new();
@@ -173,15 +208,26 @@ pub fn postsign_sign(
     let sd = SignedData {
         version: CmsVersion::V1,
         digest_algorithms,
-        encap_content_info: EncapsulatedContentInfo { econtent_type: oids::ID_DATA, econtent },
-        certificates: Some(certificate_set(chain, cfg.include_only_signing_certificate)?),
+        encap_content_info: EncapsulatedContentInfo {
+            econtent_type: oids::ID_DATA,
+            econtent,
+        },
+        certificates: Some(certificate_set(
+            chain,
+            cfg.include_only_signing_certificate,
+        )?),
         crls: None,
         signer_infos: SignerInfos(signer_infos),
     };
     encode_content_info(&sd)
 }
 
-pub fn sign(data: &[u8], key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
+pub fn sign(
+    data: &[u8],
+    key: &dyn SignerKey,
+    algo: SignatureAlgorithm,
+    params: &ExtraParams,
+) -> Result<Vec<u8>> {
     let algo = algo.with_key(key.key_algorithm()?);
     let chain = key.certificate_chain();
     let pre = presign_sign(data, chain, algo, params, now())?;
@@ -200,9 +246,18 @@ fn existing_message_digest(sd: &SignedData, digest: DigestAlgorithm) -> Option<V
         if si.digest_alg.oid != digest.oid() {
             return None;
         }
-        si.signed_attrs.as_ref()?.iter().find(|a| a.oid == oids::MESSAGE_DIGEST).and_then(|a| {
-            a.values.iter().next()?.decode_as::<OctetString>().ok().map(|o| o.as_bytes().to_vec())
-        })
+        si.signed_attrs
+            .as_ref()?
+            .iter()
+            .find(|a| a.oid == oids::MESSAGE_DIGEST)
+            .and_then(|a| {
+                a.values
+                    .iter()
+                    .next()?
+                    .decode_as::<OctetString>()
+                    .ok()
+                    .map(|o| o.as_bytes().to_vec())
+            })
     })
 }
 
@@ -213,9 +268,15 @@ fn inherit_content_hint(sd: &SignedData, params: &ExtraParams) -> ExtraParams {
         return p;
     }
     for si in sd.signer_infos.0.iter() {
-        let Some(attrs) = &si.signed_attrs else { continue };
-        let Some(hint) = attrs.iter().find(|a| a.oid == oids::CONTENT_HINT) else { continue };
-        let Some(value) = hint.values.iter().next() else { continue };
+        let Some(attrs) = &si.signed_attrs else {
+            continue;
+        };
+        let Some(hint) = attrs.iter().find(|a| a.oid == oids::CONTENT_HINT) else {
+            continue;
+        };
+        let Some(value) = hint.values.iter().next() else {
+            continue;
+        };
         if let Ok(bytes) = value.to_der() {
             if let Some((desc, oid)) = parse_content_hint(&bytes) {
                 p.set("contentTypeOid", oid);
@@ -239,7 +300,11 @@ fn parse_content_hint(der_bytes: &[u8]) -> Option<(Option<String>, String)> {
         let content = rest.get(h..h + l)?;
         match tag {
             0x0c => desc = Some(String::from_utf8_lossy(content).into_owned()),
-            0x06 => oid = const_oid::ObjectIdentifier::from_bytes(content).ok().map(|o| o.to_string()),
+            0x06 => {
+                oid = const_oid::ObjectIdentifier::from_bytes(content)
+                    .ok()
+                    .map(|o| o.to_string())
+            }
             _ => {}
         }
         rest = &rest[h + l..];
@@ -279,7 +344,9 @@ pub fn presign_cosign(
         cfg.include_signing_time,
         cfg.include_content_hint,
     )?;
-    Ok(PreSignItem { signed_attributes: attrs })
+    Ok(PreSignItem {
+        signed_attributes: attrs,
+    })
 }
 
 pub fn postsign_cosign(
@@ -292,7 +359,13 @@ pub fn postsign_cosign(
 ) -> Result<Vec<u8>> {
     let mut sd = parse_signed_data(signature)?;
     let cfg = CadesConfig::from_params(params, algo.digest, None)?;
-    let si = build_signer_info(&chain[0], algo.digest, &pre.signed_attributes, pkcs1, signature_alg_id(algo, true))?;
+    let si = build_signer_info(
+        &chain[0],
+        algo.digest,
+        &pre.signed_attributes,
+        pkcs1,
+        signature_alg_id(algo, true),
+    )?;
     let da = alg(algo.digest.oid());
     if !sd.digest_algorithms.iter().any(|d| d.oid == da.oid) {
         sd.digest_algorithms.insert(da)?;
@@ -334,11 +407,17 @@ pub fn cosign(
 // ---------------------------------------------------------------------------------------------
 
 fn counter_signatures(si: &SignerInfo) -> Vec<SignerInfo> {
-    let Some(attrs) = &si.unsigned_attrs else { return Vec::new() };
+    let Some(attrs) = &si.unsigned_attrs else {
+        return Vec::new();
+    };
     attrs
         .iter()
         .filter(|a| a.oid == oids::COUNTER_SIGNATURE)
-        .flat_map(|a| a.values.iter().filter_map(|v| v.decode_as::<SignerInfo>().ok()))
+        .flat_map(|a| {
+            a.values
+                .iter()
+                .filter_map(|v| v.decode_as::<SignerInfo>().ok())
+        })
         .collect()
 }
 
@@ -349,7 +428,9 @@ fn collect_targets(si: &SignerInfo, target: CounterSignTarget, out: &mut Vec<Vec
     for c in &children {
         collect_targets(c, target, out);
     }
-    if target == CounterSignTarget::Tree || (target == CounterSignTarget::Leafs && children.is_empty()) {
+    if target == CounterSignTarget::Tree
+        || (target == CounterSignTarget::Leafs && children.is_empty())
+    {
         out.push(si.signature.as_bytes().to_vec());
     }
 }
@@ -393,7 +474,9 @@ pub fn presign_countersign(
                 cfg.include_signing_time,
                 cfg.include_content_hint,
             )?;
-            Ok(PreSignItem { signed_attributes: attrs })
+            Ok(PreSignItem {
+                signed_attributes: attrs,
+            })
         })
         .collect()
 }
@@ -423,10 +506,9 @@ fn countersign_node(si: &SignerInfo, st: &mut CounterSignState<'_>) -> Result<Si
         }
     }
     if st.target == CounterSignTarget::Tree || (st.target == CounterSignTarget::Leafs && is_leaf) {
-        let (pre, pk1) = st
-            .items
-            .next()
-            .ok_or_else(|| Error::InvalidData("faltan firmas PKCS#1 para las contrafirmas".into()))?;
+        let (pre, pk1) = st.items.next().ok_or_else(|| {
+            Error::InvalidData("faltan firmas PKCS#1 para las contrafirmas".into())
+        })?;
         new_children.push(build_signer_info(
             &st.chain[0],
             st.algo.digest,
@@ -440,7 +522,10 @@ fn countersign_node(si: &SignerInfo, st: &mut CounterSignState<'_>) -> Result<Si
     for c in new_children {
         values.insert(Any::encode_from(&c)?)?;
     }
-    unsigned.push(Attribute { oid: oids::COUNTER_SIGNATURE, values });
+    unsigned.push(Attribute {
+        oid: oids::COUNTER_SIGNATURE,
+        values,
+    });
     let mut set = SetOfVec::new();
     for a in unsigned {
         set.insert(a)?;
@@ -461,7 +546,12 @@ pub fn postsign_countersign(
     check_target(target)?;
     let mut sd = parse_signed_data(signature)?;
     let cfg = CadesConfig::from_params(params, algo.digest, None)?;
-    let mut st = CounterSignState { target, chain, algo, items: signed.iter() };
+    let mut st = CounterSignState {
+        target,
+        chain,
+        algo,
+        items: signed.iter(),
+    };
     let mut new_infos = SetOfVec::new();
     for si in sd.signer_infos.0.iter() {
         new_infos.insert(countersign_node(si, &mut st)?)?;
@@ -530,7 +620,13 @@ pub fn assemble_detached(
     params: &ExtraParams,
 ) -> Result<Vec<u8>> {
     let only = params.get_bool_or("includeOnlySignningCertificate", false);
-    let si = build_signer_info(&chain[0], algo.digest, signed_attributes, pkcs1, signature_alg_id(algo, false))?;
+    let si = build_signer_info(
+        &chain[0],
+        algo.digest,
+        signed_attributes,
+        pkcs1,
+        signature_alg_id(algo, false),
+    )?;
     let mut digest_algorithms = SetOfVec::new();
     digest_algorithms.insert(alg(algo.digest.oid()))?;
     let mut signer_infos = SetOfVec::new();
@@ -538,7 +634,10 @@ pub fn assemble_detached(
     let sd = SignedData {
         version: CmsVersion::V1,
         digest_algorithms,
-        encap_content_info: EncapsulatedContentInfo { econtent_type: oids::ID_DATA, econtent: None },
+        encap_content_info: EncapsulatedContentInfo {
+            econtent_type: oids::ID_DATA,
+            econtent: None,
+        },
         certificates: Some(certificate_set(chain, only)?),
         crls: None,
         signer_infos: SignerInfos(signer_infos),

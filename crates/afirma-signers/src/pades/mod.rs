@@ -12,7 +12,9 @@ mod writer;
 pub use config::PadesConfig;
 
 use crate::cades;
-use afirma_core::{Certificate, DigestAlgorithm, Error, ExtraParams, Result, SignatureAlgorithm, SignerKey};
+use afirma_core::{
+    Certificate, DigestAlgorithm, Error, ExtraParams, Result, SignatureAlgorithm, SignerKey,
+};
 use lopdf::{Dictionary, Document, Object, ObjectId};
 use writer::{Body, Update};
 
@@ -47,16 +49,21 @@ fn load(pdf: &[u8]) -> Result<Document> {
     if !pdf.starts_with(b"%PDF-") {
         return Err(Error::InvalidData("Los datos no son un PDF".into()));
     }
-    let doc = Document::load_mem(pdf).map_err(|e| Error::InvalidData(format!("PDF no valido: {e}")))?;
+    let doc =
+        Document::load_mem(pdf).map_err(|e| Error::InvalidData(format!("PDF no valido: {e}")))?;
     if doc.trailer.has(b"Encrypt") {
-        return Err(Error::UnsupportedOperation("PDF protegido con contrasena".into()));
+        return Err(Error::UnsupportedOperation(
+            "PDF protegido con contrasena".into(),
+        ));
     }
     Ok(doc)
 }
 
 fn deref<'a>(doc: &'a Document, obj: &'a Object) -> Result<&'a Object> {
     match obj {
-        Object::Reference(id) => doc.get_object(*id).map_err(|e| Error::InvalidData(e.to_string())),
+        Object::Reference(id) => doc
+            .get_object(*id)
+            .map_err(|e| Error::InvalidData(e.to_string())),
         o => Ok(o),
     }
 }
@@ -71,7 +78,9 @@ fn root_id(doc: &Document) -> Result<ObjectId> {
 /// Signature dictionaries of the document (`/FT /Sig` fields with a value).
 fn signature_fields(doc: &Document) -> Vec<(String, Dictionary)> {
     let mut out = Vec::new();
-    let Ok(catalog) = doc.catalog() else { return out };
+    let Ok(catalog) = doc.catalog() else {
+        return out;
+    };
     let Ok(af) = catalog.get(b"AcroForm").and_then(|o| match o {
         Object::Reference(id) => doc.get_dictionary(*id),
         Object::Dictionary(d) => Ok(d),
@@ -88,11 +97,16 @@ fn signature_fields(doc: &Document) -> Vec<(String, Dictionary)> {
     };
     let mut stack: Vec<Object> = fields.clone();
     while let Some(f) = stack.pop() {
-        let Ok(Object::Dictionary(d)) = deref(doc, &f).cloned() else { continue };
+        let Ok(Object::Dictionary(d)) = deref(doc, &f).cloned() else {
+            continue;
+        };
         if let Ok(Object::Array(kids)) = d.get(b"Kids").and_then(|k| deref_owned(doc, k)) {
             stack.extend(kids);
         }
-        let is_sig = d.get(b"FT").and_then(Object::as_name).is_ok_and(|n| n == b"Sig");
+        let is_sig = d
+            .get(b"FT")
+            .and_then(Object::as_name)
+            .is_ok_and(|n| n == b"Sig");
         if !is_sig {
             continue;
         }
@@ -100,7 +114,10 @@ fn signature_fields(doc: &Document) -> Vec<(String, Dictionary)> {
             .get(b"T")
             .ok()
             .and_then(|t| t.as_str().ok())
-            .map(|b| lopdf::decode_text_string(&Object::String(b.to_vec(), lopdf::StringFormat::Literal)).unwrap_or_default())
+            .map(|b| {
+                lopdf::decode_text_string(&Object::String(b.to_vec(), lopdf::StringFormat::Literal))
+                    .unwrap_or_default()
+            })
             .unwrap_or_default();
         if let Ok(Object::Dictionary(v)) = d.get(b"V").and_then(|v| deref_owned(doc, v)) {
             out.push((name, v));
@@ -123,7 +140,9 @@ pub fn is_signed_pdf(pdf: &[u8]) -> bool {
     if !pdf.starts_with(b"%PDF-") || pdf.len() < 70 {
         return false;
     }
-    let Ok(doc) = Document::load_mem(pdf) else { return false };
+    let Ok(doc) = Document::load_mem(pdf) else {
+        return false;
+    };
     signature_fields(&doc).iter().any(|(_, v)| {
         v.has(b"Contents")
             && !v
@@ -138,16 +157,26 @@ pub fn embedded_signatures(pdf: &[u8]) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
     let doc = load(pdf)?;
     let mut out = Vec::new();
     for (_, v) in signature_fields(&doc) {
-        let Ok(contents) = v.get(b"Contents").and_then(Object::as_str) else { continue };
-        let Ok(br) = v.get(b"ByteRange").and_then(Object::as_array) else { continue };
-        let nums: Vec<usize> = br.iter().filter_map(|o| o.as_i64().ok()).map(|n| n as usize).collect();
+        let Ok(contents) = v.get(b"Contents").and_then(Object::as_str) else {
+            continue;
+        };
+        let Ok(br) = v.get(b"ByteRange").and_then(Object::as_array) else {
+            continue;
+        };
+        let nums: Vec<usize> = br
+            .iter()
+            .filter_map(|o| o.as_i64().ok())
+            .map(|n| n as usize)
+            .collect();
         if nums.len() != 4 || nums[0] + nums[1] > pdf.len() || nums[2] + nums[3] > pdf.len() {
             continue;
         }
         let mut content = pdf[nums[0]..nums[0] + nums[1]].to_vec();
         content.extend_from_slice(&pdf[nums[2]..nums[2] + nums[3]]);
         // Strip the zero padding after the DER structure.
-        let der_len = crate::asn1::read_header(contents).map(|(_, h, l)| h + l).unwrap_or(contents.len());
+        let der_len = crate::asn1::read_header(contents)
+            .map(|(_, h, l)| h + l)
+            .unwrap_or(contents.len());
         out.push((contents[..der_len.min(contents.len())].to_vec(), content));
     }
     Ok(out)
@@ -170,7 +199,9 @@ fn page_id(doc: &Document, page: i64) -> Result<ObjectId> {
     }
     let idx = if page < 0 { n + 1 + page } else { page };
     if idx < 1 || idx > n {
-        return Err(Error::InvalidParameter(format!("La pagina {page} no existe en el documento")));
+        return Err(Error::InvalidParameter(format!(
+            "La pagina {page} no existe en el documento"
+        )));
     }
     Ok(pages[&(idx as u32)])
 }
@@ -244,7 +275,10 @@ fn appearance_stream(v: &config::Visible, text: &str) -> Object {
     let max_chars = ((w - 4.0) / char_w).floor().max(1.0) as usize;
     let leading = size * 1.15;
     let (r, g, b) = color(&v.font_color);
-    let mut content = format!("q\nBT\n/F1 {size} Tf\n{r} {g} {b} rg\n{leading} TL\n2 {} Td\n", h - size);
+    let mut content = format!(
+        "q\nBT\n/F1 {size} Tf\n{r} {g} {b} rg\n{leading} TL\n2 {} Td\n",
+        h - size
+    );
     for (i, line) in wrap(text, max_chars).iter().enumerate() {
         if i > 0 {
             content.push_str("T*\n");
@@ -255,7 +289,10 @@ fn appearance_stream(v: &config::Visible, text: &str) -> Object {
     let mut font = Dictionary::new();
     font.set("Type", Object::Name(b"Font".to_vec()));
     font.set("Subtype", Object::Name(b"Type1".to_vec()));
-    font.set("BaseFont", Object::Name(font_name(v.font_family, v.font_style).as_bytes().to_vec()));
+    font.set(
+        "BaseFont",
+        Object::Name(font_name(v.font_family, v.font_style).as_bytes().to_vec()),
+    );
     if v.font_family != 3 && v.font_family != 4 {
         font.set("Encoding", Object::Name(b"WinAnsiEncoding".to_vec()));
     }
@@ -285,7 +322,11 @@ fn next_field_name(existing: &[(String, Dictionary)]) -> String {
     }
 }
 
-fn sig_dictionary(cfg: &PadesConfig, cert: &Certificate, time: time::OffsetDateTime) -> (Vec<u8>, usize, usize) {
+fn sig_dictionary(
+    cfg: &PadesConfig,
+    cert: &Certificate,
+    time: time::OffsetDateTime,
+) -> (Vec<u8>, usize, usize) {
     let mut s = String::from("<</Type/Sig/Filter/Adobe.PPKLite/SubFilter/");
     s.push_str(&cfg.sub_filter);
     s.push_str("/M");
@@ -331,7 +372,10 @@ fn prepare(
         ));
     }
     let existing = signature_fields(&doc);
-    let field_name = cfg.field_name.clone().unwrap_or_else(|| next_field_name(&existing));
+    let field_name = cfg
+        .field_name
+        .clone()
+        .unwrap_or_else(|| next_field_name(&existing));
     let start_id = doc.max_id.max(doc.reference_table.size.saturating_sub(1)) + 1;
     let mut next = start_id;
     let mut alloc = || {
@@ -359,8 +403,14 @@ fn prepare(
     widget.set("V", Object::Reference(sig_id));
     widget.set("F", Object::Integer(132));
     widget.set("P", Object::Reference(page));
-    let rect = cfg.visible.as_ref().map_or([0.0; 4], |v| [v.llx, v.lly, v.urx, v.ury]);
-    widget.set("Rect", Object::Array(rect.iter().map(|f| Object::Real(*f)).collect()));
+    let rect = cfg
+        .visible
+        .as_ref()
+        .map_or([0.0; 4], |v| [v.llx, v.lly, v.urx, v.ury]);
+    widget.set(
+        "Rect",
+        Object::Array(rect.iter().map(|f| Object::Real(*f)).collect()),
+    );
     if let (Some(v), Some(ap)) = (&cfg.visible, ap_id) {
         let txt = text::expand_template(
             &v.text,
@@ -380,7 +430,10 @@ fn prepare(
     objects.push((widget_id, Body::Object(Object::Dictionary(widget))));
 
     // Page /Annots.
-    let mut page_dict = doc.get_dictionary(page).map_err(|e| Error::InvalidData(e.to_string()))?.clone();
+    let mut page_dict = doc
+        .get_dictionary(page)
+        .map_err(|e| Error::InvalidData(e.to_string()))?
+        .clone();
     match page_dict.get(b"Annots").cloned() {
         Ok(Object::Reference(arr_id)) => {
             let mut arr = doc
@@ -404,7 +457,10 @@ fn prepare(
 
     // AcroForm.
     let root = root_id(&doc)?;
-    let mut catalog = doc.get_dictionary(root).map_err(|e| Error::InvalidData(e.to_string()))?.clone();
+    let mut catalog = doc
+        .get_dictionary(root)
+        .map_err(|e| Error::InvalidData(e.to_string()))?
+        .clone();
     let add_field = |af: &mut Dictionary, objects: &mut Vec<(ObjectId, Body)>| -> Result<()> {
         match af.get(b"Fields").cloned() {
             Ok(Object::Reference(fid)) => {
@@ -427,7 +483,10 @@ fn prepare(
     };
     match catalog.get(b"AcroForm").cloned() {
         Ok(Object::Reference(af_id)) => {
-            let mut af = doc.get_dictionary(af_id).map_err(|e| Error::InvalidData(e.to_string()))?.clone();
+            let mut af = doc
+                .get_dictionary(af_id)
+                .map_err(|e| Error::InvalidData(e.to_string()))?
+                .clone();
             add_field(&mut af, &mut objects)?;
             objects.push((af_id, Body::Object(Object::Dictionary(af))));
         }
@@ -474,17 +533,29 @@ fn prepare(
         + format!("{} {} obj\n", sig_id.0, sig_id.1).len();
     let contents_start = obj_start + contents_at;
     let contents_end = contents_start + cfg.reserved_size * 2 + 2;
-    let br = format!("0 {} {} {}", contents_start, contents_end, bytes.len() - contents_end);
+    let br = format!(
+        "0 {} {} {}",
+        contents_start,
+        contents_end,
+        bytes.len() - contents_end
+    );
     if br.len() > BYTE_RANGE_WIDTH {
         return Err(Error::Encoding("ByteRange demasiado grande".into()));
     }
     let br_pos = obj_start + br_at;
     bytes[br_pos..br_pos + br.len()].copy_from_slice(br.as_bytes());
-    Ok(Prepared { bytes, contents_start, contents_end })
+    Ok(Prepared {
+        bytes,
+        contents_start,
+        contents_end,
+    })
 }
 
 fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
-    hay[from..].windows(needle.len()).position(|w| w == needle).map(|p| p + from)
+    hay[from..]
+        .windows(needle.len())
+        .position(|w| w == needle)
+        .map(|p| p + from)
 }
 
 fn time_from_ms(ms: i64) -> Result<time::OffsetDateTime> {
@@ -505,7 +576,8 @@ fn sign_time(params: &ExtraParams) -> Result<i64> {
         if parts.len() == 6 {
             let date = time::Date::from_calendar_date(
                 parts[0] as i32,
-                time::Month::try_from(parts[1] as u8).map_err(|e| Error::InvalidParameter(e.to_string()))?,
+                time::Month::try_from(parts[1] as u8)
+                    .map_err(|e| Error::InvalidParameter(e.to_string()))?,
                 parts[2] as u8,
             )
             .map_err(|e| Error::InvalidParameter(e.to_string()))?;
@@ -536,8 +608,13 @@ pub fn presign(
     let file_id = default_file_id(pdf, time_ms);
     let prepared = prepare(pdf, &cfg, &chain[0], time_from_ms(time_ms)?, &file_id)?;
     let md = algo.digest.digest(&prepared.signed_content());
-    let signed_attributes = cades::embedded_signed_attributes(&chain[0], algo.digest, &md, &cfg.cms_params)?;
-    Ok(PadesPreSign { signed_attributes, time_ms, file_id })
+    let signed_attributes =
+        cades::embedded_signed_attributes(&chain[0], algo.digest, &md, &cfg.cms_params)?;
+    Ok(PadesPreSign {
+        signed_attributes,
+        time_ms,
+        file_id,
+    })
 }
 
 pub fn postsign(
@@ -549,7 +626,13 @@ pub fn postsign(
     pkcs1: &[u8],
 ) -> Result<Vec<u8>> {
     let cfg = PadesConfig::from_params(params)?;
-    let mut prepared = prepare(pdf, &cfg, &chain[0], time_from_ms(pre.time_ms)?, &pre.file_id)?;
+    let mut prepared = prepare(
+        pdf,
+        &cfg,
+        &chain[0],
+        time_from_ms(pre.time_ms)?,
+        &pre.file_id,
+    )?;
     let md = algo.digest.digest(&prepared.signed_content());
     // The signed attributes must cover this exact revision.
     let expected = cades::embedded_signed_attributes(&chain[0], algo.digest, &md, &cfg.cms_params)?;
@@ -558,7 +641,8 @@ pub fn postsign(
             "La prefirma no corresponde con el PDF a firmar".into(),
         ));
     }
-    let cms = cades::assemble_detached(chain, algo, &pre.signed_attributes, pkcs1, &cfg.cms_params)?;
+    let cms =
+        cades::assemble_detached(chain, algo, &pre.signed_attributes, pkcs1, &cfg.cms_params)?;
     if cms.len() > cfg.reserved_size {
         return Err(Error::InvalidParameter(format!(
             "La firma ({} octetos) no cabe en el espacio reservado ({}); aumente signReservedSize",
@@ -572,7 +656,12 @@ pub fn postsign(
     Ok(prepared.bytes)
 }
 
-pub fn sign(pdf: &[u8], key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
+pub fn sign(
+    pdf: &[u8],
+    key: &dyn SignerKey,
+    algo: SignatureAlgorithm,
+    params: &ExtraParams,
+) -> Result<Vec<u8>> {
     let algo = algo.with_key(key.key_algorithm()?);
     let chain = key.certificate_chain();
     let pre = presign(pdf, chain, algo, params, None)?;
@@ -581,6 +670,11 @@ pub fn sign(pdf: &[u8], key: &dyn SignerKey, algo: SignatureAlgorithm, params: &
 }
 
 /// PAdES cosign is a new signature on the signed PDF (like the original).
-pub fn cosign(pdf: &[u8], key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
+pub fn cosign(
+    pdf: &[u8],
+    key: &dyn SignerKey,
+    algo: SignatureAlgorithm,
+    params: &ExtraParams,
+) -> Result<Vec<u8>> {
     sign(pdf, key, algo, params)
 }

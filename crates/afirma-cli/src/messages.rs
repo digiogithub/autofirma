@@ -16,13 +16,17 @@ pub const UNSUPPORTED_FORMAT: &str = "Formato de firma no soportado: %0";
 pub const NO_INPUT: &str = "No se ha especificado un fichero de entrada";
 pub const UNKNOWN_STORE: &str = "Tipo de almacen desconocido: %0";
 pub const STORE_UNAVAILABLE: &str = "El almacen de claves seleccionado no esta disponible: %0";
-pub const NO_CERT_FOR_FILTER: &str = "No se han encontrado certificados que se ajusten al filtro establecido";
-pub const MANY_CERTS_FOR_FILTER: &str = "Se ha encontrado mas de un certificado a partir del fitro establecido";
-pub const ALIAS_NOT_FOUND: &str = "No se hay ninguna entrada en el almacen con el alias indicado: %0";
+pub const NO_CERT_FOR_FILTER: &str =
+    "No se han encontrado certificados que se ajusten al filtro establecido";
+pub const MANY_CERTS_FOR_FILTER: &str =
+    "Se ha encontrado mas de un certificado a partir del fitro establecido";
+pub const ALIAS_NOT_FOUND: &str =
+    "No se hay ninguna entrada en el almacen con el alias indicado: %0";
 pub const BAD_P12_PASSWORD: &str = "La contrasena del almacen PKCS#12 / PFX no es valida";
 pub const NO_BATCH_URLS: &str = "No se ha indicado la URL de postfirma o la URL de prefirma";
 pub const INVALID_URL: &str = "La direccion indicada ('%0') debe ser una URL valida: %1";
-pub const NO_GUI: &str = "La seleccion grafica no esta disponible en el modo de linea de comandos de esta aplicacion";
+pub const NO_GUI: &str =
+    "La seleccion grafica no esta disponible en el modo de linea de comandos de esta aplicacion";
 
 pub fn fmt(template: &str, args: &[&str]) -> String {
     let mut s = template.to_string();

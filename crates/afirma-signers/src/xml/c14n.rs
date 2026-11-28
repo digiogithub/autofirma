@@ -150,14 +150,18 @@ fn render(
     if (opts.exclude)(doc, id) {
         return;
     }
-    let Kind::Element { name, attrs } = &doc.node(id).kind else { return };
+    let Kind::Element { name, attrs } = &doc.node(id).kind else {
+        return;
+    };
     let scope = in_scope(doc, id);
     let mut rendered = parent_rendered.clone();
     let mut ns_out: Vec<(String, String)> = Vec::new();
 
     let visibly_used = |p: &str| -> bool {
         prefix_of(name) == p
-            || attrs.iter().any(|a| !a.name.starts_with("xmlns") && a.name.contains(':') && prefix_of(&a.name) == p)
+            || attrs.iter().any(|a| {
+                !a.name.starts_with("xmlns") && a.name.contains(':') && prefix_of(&a.name) == p
+            })
     };
 
     match opts.method {
@@ -185,7 +189,10 @@ fn render(
         }
     }
     // xmlns="" when the element is in no namespace but an output ancestor declared a default.
-    if !scope.contains_key("") && parent_rendered.get("").is_some_and(|v| !v.is_empty()) && (opts.method == Method::Inclusive || prefix_of(name).is_empty()) {
+    if !scope.contains_key("")
+        && parent_rendered.get("").is_some_and(|v| !v.is_empty())
+        && (opts.method == Method::Inclusive || prefix_of(name).is_empty())
+    {
         ns_out.push((String::new(), String::new()));
         rendered.insert(String::new(), String::new());
     }
@@ -198,7 +205,14 @@ fn render(
             continue;
         }
         let (ns, local) = match a.name.split_once(':') {
-            Some((p, l)) => (if p == "xml" { XMLNS_XML.to_string() } else { scope.get(p).cloned().unwrap_or_default() }, l.to_string()),
+            Some((p, l)) => (
+                if p == "xml" {
+                    XMLNS_XML.to_string()
+                } else {
+                    scope.get(p).cloned().unwrap_or_default()
+                },
+                l.to_string(),
+            ),
             None => (String::new(), a.name.clone()),
         };
         attr_out.push((ns, local, a.name.clone(), a.value.clone()));
@@ -209,7 +223,12 @@ fn render(
             for a in doc.attrs(p) {
                 if let Some(local) = a.name.strip_prefix("xml:") {
                     if !attr_out.iter().any(|x| x.2 == a.name) {
-                        attr_out.push((XMLNS_XML.to_string(), local.to_string(), a.name.clone(), a.value.clone()));
+                        attr_out.push((
+                            XMLNS_XML.to_string(),
+                            local.to_string(),
+                            a.name.clone(),
+                            a.value.clone(),
+                        ));
                     }
                 }
             }
@@ -274,7 +293,11 @@ mod tests {
     use super::*;
 
     fn inc() -> Options<'static> {
-        Options { method: Method::Inclusive, with_comments: false, exclude: &no_exclusion }
+        Options {
+            method: Method::Inclusive,
+            with_comments: false,
+            exclude: &no_exclusion,
+        }
     }
 
     #[test]
@@ -292,7 +315,11 @@ mod tests {
             canonicalize_element(&d, e2, inc()),
             "<e2 xmlns=\"urn:a\" xmlns:b=\"urn:b\" a=\"&#x9;x\" xml:lang=\"es\" b:y=\"1\"><b:x></b:x></e2>"
         );
-        let exc = Options { method: Method::Exclusive, with_comments: false, exclude: &no_exclusion };
+        let exc = Options {
+            method: Method::Exclusive,
+            with_comments: false,
+            exclude: &no_exclusion,
+        };
         assert_eq!(
             canonicalize_element(&d, e2, exc),
             "<e2 xmlns=\"urn:a\" xmlns:b=\"urn:b\" a=\"&#x9;x\" b:y=\"1\"><b:x></b:x></e2>"
@@ -308,18 +335,30 @@ mod xmllint_tests {
     #[test]
     fn matches_xmllint_on_samples() {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/golden");
-        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
         for e in entries.flatten() {
             let p = e.path();
             if p.extension().and_then(|x| x.to_str()) != Some("xsig") {
                 continue;
             }
-            let Ok(out) = std::process::Command::new("xmllint").arg("--c14n").arg(&p).output() else { return };
+            let Ok(out) = std::process::Command::new("xmllint")
+                .arg("--c14n")
+                .arg(&p)
+                .output()
+            else {
+                return;
+            };
             let bytes = std::fs::read(&p).unwrap();
             let doc = Document::parse(&bytes).unwrap();
             let ours = canonicalize_document(
                 &doc,
-                Options { method: Method::Inclusive, with_comments: false, exclude: &no_exclusion },
+                Options {
+                    method: Method::Inclusive,
+                    with_comments: false,
+                    exclude: &no_exclusion,
+                },
             );
             assert_eq!(ours.as_bytes(), &out.stdout[..], "{}", p.display());
         }

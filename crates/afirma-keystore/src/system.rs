@@ -27,14 +27,24 @@ impl StoreKind {
         let lib = lib.map(|l| PathBuf::from(l.trim()));
         Ok(match n.as_str() {
             "" | "DEFAULT" | "AUTO" | "SYSTEM" => Self::os_default(),
-            "PKCS12" | "PKCS#12 / PFX" => Self::Pkcs12(lib.ok_or_else(|| Error::Keystore("falta la ruta del PKCS#12".into()))?),
-            "PKCS11" | "PKCS#11" => Self::Pkcs11(lib.ok_or_else(|| Error::Keystore("falta la biblioteca PKCS#11".into()))?),
+            "PKCS12" | "PKCS#12 / PFX" => Self::Pkcs12(
+                lib.ok_or_else(|| Error::Keystore("falta la ruta del PKCS#12".into()))?,
+            ),
+            "PKCS11" | "PKCS#11" => Self::Pkcs11(
+                lib.ok_or_else(|| Error::Keystore("falta la biblioteca PKCS#11".into()))?,
+            ),
             "SHARED_NSS" | "NSS" => Self::SharedNss,
-            "MOZ_UNI" | "MOZ_UNI_WITH_OS" | "MOZILLA" | "MOZILLA / FIREFOX (UNIFICADO)" => Self::Mozilla,
+            "MOZ_UNI" | "MOZ_UNI_WITH_OS" | "MOZILLA" | "MOZILLA / FIREFOX (UNIFICADO)" => {
+                Self::Mozilla
+            }
             "WINDOWS" => Self::Windows,
             "APPLE" | "MAC" | "LLAVERO DE MAC" => Self::Apple,
             "DNIEJAVA" | "DNI" | "DNIE" => Self::Dnie,
-            other => return Err(Error::Keystore(format!("Tipo de almacen desconocido: {other}"))),
+            other => {
+                return Err(Error::Keystore(format!(
+                    "Tipo de almacen desconocido: {other}"
+                )))
+            }
         })
     }
 
@@ -55,9 +65,14 @@ impl StoreKind {
 
 /// Firefox profile directories holding a `key4.db`.
 pub fn firefox_profiles() -> Vec<PathBuf> {
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else { return Vec::new() };
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+        return Vec::new();
+    };
     let mut out = Vec::new();
-    for base in [home.join(".mozilla/firefox"), home.join("snap/firefox/common/.mozilla/firefox")] {
+    for base in [
+        home.join(".mozilla/firefox"),
+        home.join("snap/firefox/common/.mozilla/firefox"),
+    ] {
         if let Ok(rd) = std::fs::read_dir(&base) {
             for e in rd.flatten() {
                 if e.path().join("key4.db").exists() {
@@ -85,7 +100,10 @@ pub fn dnie_module() -> Option<PathBuf> {
 }
 
 /// Opens a store. `password` is asked only for stores that need it.
-pub fn open(kind: &StoreKind, password: &dyn Fn(&StoreKind) -> Option<String>) -> Result<Box<dyn KeyStore>> {
+pub fn open(
+    kind: &StoreKind,
+    password: &dyn Fn(&StoreKind) -> Option<String>,
+) -> Result<Box<dyn KeyStore>> {
     match kind {
         StoreKind::Pkcs12(p) => {
             let pw = password(kind).ok_or(Error::Cancelled)?;
@@ -93,13 +111,23 @@ pub fn open(kind: &StoreKind, password: &dyn Fn(&StoreKind) -> Option<String>) -
         }
         StoreKind::Pkcs11(lib) => Ok(Box::new(Pkcs11Store::open(lib, password(kind).as_deref())?)),
         StoreKind::Dnie => {
-            let lib = dnie_module().ok_or_else(|| Error::Keystore("No se encuentra el controlador PKCS#11 del DNIe (OpenSC)".into()))?;
+            let lib = dnie_module().ok_or_else(|| {
+                Error::Keystore("No se encuentra el controlador PKCS#11 del DNIe (OpenSC)".into())
+            })?;
             Ok(Box::new(Pkcs11Store::open(lib, password(kind).as_deref())?))
         }
         StoreKind::SharedNss | StoreKind::Mozilla => {
-            let softokn = pkcs11::find_softokn().ok_or_else(|| Error::Keystore("NSS (libsoftokn3) no esta instalado".into()))?;
-            let dirs = if *kind == StoreKind::SharedNss { pkcs11::shared_nss_dirs() } else { firefox_profiles() };
-            let dir = dirs.into_iter().next().ok_or_else(|| Error::Keystore("No se encuentra una base de datos NSS".into()))?;
+            let softokn = pkcs11::find_softokn()
+                .ok_or_else(|| Error::Keystore("NSS (libsoftokn3) no esta instalado".into()))?;
+            let dirs = if *kind == StoreKind::SharedNss {
+                pkcs11::shared_nss_dirs()
+            } else {
+                firefox_profiles()
+            };
+            let dir = dirs
+                .into_iter()
+                .next()
+                .ok_or_else(|| Error::Keystore("No se encuentra una base de datos NSS".into()))?;
             Ok(Box::new(Pkcs11Store::open_nss(softokn, dir, None)?))
         }
         StoreKind::Windows | StoreKind::Apple => Err(Error::Keystore(

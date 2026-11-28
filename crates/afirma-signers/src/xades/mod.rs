@@ -13,7 +13,9 @@ pub use config::{Packaging, XadesConfig};
 use crate::xml::c14n::{self, Method, Options};
 use crate::xml::dom::{self, Document};
 use crate::CounterSignTarget;
-use afirma_core::{b64, mime, Certificate, Error, ExtraParams, KeyAlgorithm, Result, SignatureAlgorithm, SignerKey};
+use afirma_core::{
+    b64, mime, Certificate, Error, ExtraParams, KeyAlgorithm, Result, SignatureAlgorithm, SignerKey,
+};
 
 pub const DS_NS: &str = "http://www.w3.org/2000/09/xmldsig#";
 const OBJECT_TYPE: &str = "http://www.w3.org/2000/09/xmldsig#Object";
@@ -169,8 +171,21 @@ struct Builder<'a> {
 }
 
 impl<'a> Builder<'a> {
-    fn new(cfg: &'a XadesConfig, chain: &'a [Certificate], algo: SignatureAlgorithm, time: time::OffsetDateTime) -> Self {
-        Self { cfg, chain, algo, time, token_counter: 0, refs: Vec::new(), signatures: Vec::new() }
+    fn new(
+        cfg: &'a XadesConfig,
+        chain: &'a [Certificate],
+        algo: SignatureAlgorithm,
+        time: time::OffsetDateTime,
+    ) -> Self {
+        Self {
+            cfg,
+            chain,
+            algo,
+            time,
+            token_counter: 0,
+            refs: Vec::new(),
+            signatures: Vec::new(),
+        }
     }
 
     fn token(&mut self) -> String {
@@ -222,13 +237,23 @@ impl<'a> Builder<'a> {
         let cert = &self.chain[0];
         let mut s = String::new();
         if declare_ds_after_id {
-            s.push_str(&format!("<ds:Signature Id=\"{sig_id}\" xmlns:ds=\"{DS_NS}\">"));
+            s.push_str(&format!(
+                "<ds:Signature Id=\"{sig_id}\" xmlns:ds=\"{DS_NS}\">"
+            ));
         } else {
-            s.push_str(&format!("<ds:Signature xmlns:ds=\"{DS_NS}\" Id=\"{sig_id}\">"));
+            s.push_str(&format!(
+                "<ds:Signature xmlns:ds=\"{DS_NS}\" Id=\"{sig_id}\">"
+            ));
         }
         s.push_str("<ds:SignedInfo>");
-        s.push_str(&format!("<ds:CanonicalizationMethod Algorithm=\"{}\"/>", cfg.signed_info_c14n));
-        s.push_str(&format!("<ds:SignatureMethod Algorithm=\"{}\"/>", self.algo.xml_uri()));
+        s.push_str(&format!(
+            "<ds:CanonicalizationMethod Algorithm=\"{}\"/>",
+            cfg.signed_info_c14n
+        ));
+        s.push_str(&format!(
+            "<ds:SignatureMethod Algorithm=\"{}\"/>",
+            self.algo.xml_uri()
+        ));
         for r in &all_refs {
             s.push_str(&reference_xml(r, digest_uri));
         }
@@ -240,12 +265,22 @@ impl<'a> Builder<'a> {
         // KeyInfo.
         s.push_str(&format!("<ds:KeyInfo Id=\"{ki_id}\">"));
         if cfg.add_key_name {
-            s.push_str(&format!("<ds:KeyName>{}</ds:KeyName>", escape(&cert.subject_dn())));
+            s.push_str(&format!(
+                "<ds:KeyName>{}</ds:KeyName>",
+                escape(&cert.subject_dn())
+            ));
         }
         s.push_str("<ds:X509Data>");
-        let certs = if cfg.only_signing_certificate { &self.chain[..1] } else { self.chain };
+        let certs = if cfg.only_signing_certificate {
+            &self.chain[..1]
+        } else {
+            self.chain
+        };
         for c in certs {
-            s.push_str(&format!("<ds:X509Certificate>{}</ds:X509Certificate>", b64::encode(c.der())));
+            s.push_str(&format!(
+                "<ds:X509Certificate>{}</ds:X509Certificate>",
+                b64::encode(c.der())
+            ));
         }
         if cfg.add_issuer_serial {
             s.push_str(&format!(
@@ -271,8 +306,13 @@ impl<'a> Builder<'a> {
             "<ds:Object><xades:QualifyingProperties xmlns:xades=\"{}\" Id=\"{qp_id}\" Target=\"#{sig_id}\" xmlns:ds=\"{DS_NS}\">",
             cfg.xades_ns
         ));
-        s.push_str(&format!("<xades:SignedProperties Id=\"{sp_id}\"><xades:SignedSignatureProperties>"));
-        s.push_str(&format!("<xades:SigningTime>{}</xades:SigningTime>", signing_time(self.time)));
+        s.push_str(&format!(
+            "<xades:SignedProperties Id=\"{sp_id}\"><xades:SignedSignatureProperties>"
+        ));
+        s.push_str(&format!(
+            "<xades:SigningTime>{}</xades:SigningTime>",
+            signing_time(self.time)
+        ));
         s.push_str(&format!(
             "<xades:SigningCertificate><xades:Cert><xades:CertDigest><ds:DigestMethod Algorithm=\"{digest_uri}\"/><ds:DigestValue>{}</ds:DigestValue></xades:CertDigest><xades:IssuerSerial><ds:X509IssuerName>{}</ds:X509IssuerName><ds:X509SerialNumber>{}</ds:X509SerialNumber></xades:IssuerSerial></xades:Cert></xades:SigningCertificate>",
             b64::encode(&cfg.references_digest.digest(cert.der())),
@@ -285,14 +325,24 @@ impl<'a> Builder<'a> {
             } else {
                 format!("urn:oid:{}", p.identifier)
             };
-            s.push_str("<xades:SignaturePolicyIdentifier><xades:SignaturePolicyId><xades:SigPolicyId>");
-            s.push_str(&format!("<xades:Identifier>{}</xades:Identifier>", escape(&id)));
+            s.push_str(
+                "<xades:SignaturePolicyIdentifier><xades:SignaturePolicyId><xades:SigPolicyId>",
+            );
+            s.push_str(&format!(
+                "<xades:Identifier>{}</xades:Identifier>",
+                escape(&id)
+            ));
             match &p.description {
-                Some(d) => s.push_str(&format!("<xades:Description>{}</xades:Description>", escape(d))),
+                Some(d) => s.push_str(&format!(
+                    "<xades:Description>{}</xades:Description>",
+                    escape(d)
+                )),
                 None => s.push_str("<xades:Description/>"),
             }
             s.push_str("</xades:SigPolicyId>");
-            let alg = p.hash_algorithm.unwrap_or(afirma_core::DigestAlgorithm::Sha1);
+            let alg = p
+                .hash_algorithm
+                .unwrap_or(afirma_core::DigestAlgorithm::Sha1);
             s.push_str(&format!(
                 "<xades:SigPolicyHash><ds:DigestMethod Algorithm=\"{}\"/><ds:DigestValue>{}</ds:DigestValue></xades:SigPolicyHash>",
                 alg.xml_uri(),
@@ -306,7 +356,11 @@ impl<'a> Builder<'a> {
             }
             s.push_str("</xades:SignaturePolicyId></xades:SignaturePolicyIdentifier>");
         }
-        if cfg.city.is_some() || cfg.province.is_some() || cfg.postal_code.is_some() || cfg.country.is_some() {
+        if cfg.city.is_some()
+            || cfg.province.is_some()
+            || cfg.postal_code.is_some()
+            || cfg.country.is_some()
+        {
             s.push_str("<xades:SignatureProductionPlace>");
             for (tag, v) in [
                 ("City", &cfg.city),
@@ -323,7 +377,10 @@ impl<'a> Builder<'a> {
         if !cfg.claimed_roles.is_empty() {
             s.push_str("<xades:SignerRole><xades:ClaimedRoles>");
             for r in &cfg.claimed_roles {
-                s.push_str(&format!("<xades:ClaimedRole>{}</xades:ClaimedRole>", escape(r)));
+                s.push_str(&format!(
+                    "<xades:ClaimedRole>{}</xades:ClaimedRole>",
+                    escape(r)
+                ));
             }
             s.push_str("</xades:ClaimedRoles></xades:SignerRole>");
         }
@@ -331,22 +388,32 @@ impl<'a> Builder<'a> {
         if !dofs.is_empty() {
             s.push_str("<xades:SignedDataObjectProperties>");
             for d in &dofs {
-                s.push_str(&format!("<xades:DataObjectFormat ObjectReference=\"#{}\"><xades:Description/>", d.reference_id));
+                s.push_str(&format!(
+                    "<xades:DataObjectFormat ObjectReference=\"#{}\"><xades:Description/>",
+                    d.reference_id
+                ));
                 if let Some(oid) = &d.oid {
                     s.push_str(&format!(
                         "<xades:ObjectIdentifier><xades:Identifier Qualifier=\"OIDAsURN\">urn:oid:{oid}</xades:Identifier><xades:Description/></xades:ObjectIdentifier>"
                     ));
                 }
-                s.push_str(&format!("<xades:MimeType>{}</xades:MimeType>", escape(&d.mime_type)));
+                s.push_str(&format!(
+                    "<xades:MimeType>{}</xades:MimeType>",
+                    escape(&d.mime_type)
+                ));
                 match &d.encoding {
-                    Some(e) => s.push_str(&format!("<xades:Encoding>{}</xades:Encoding>", escape(e))),
+                    Some(e) => {
+                        s.push_str(&format!("<xades:Encoding>{}</xades:Encoding>", escape(e)))
+                    }
                     None => s.push_str("<xades:Encoding/>"),
                 }
                 s.push_str("</xades:DataObjectFormat>");
             }
             s.push_str("</xades:SignedDataObjectProperties>");
         }
-        s.push_str("</xades:SignedProperties></xades:QualifyingProperties></ds:Object></ds:Signature>");
+        s.push_str(
+            "</xades:SignedProperties></xades:QualifyingProperties></ds:Object></ds:Signature>",
+        );
         self.refs.extend(all_refs);
         self.signatures.push(sig_id);
         Ok(s)
@@ -357,11 +424,18 @@ impl<'a> Builder<'a> {
         let doc = Document::parse_str(text.clone(), encoding.clone())?;
         let mut filled = text;
         for r in &self.refs {
-            let digest = reference_digest(&doc, &r.uri, &r.transforms, &r.signature_id, self.cfg.references_digest)?;
+            let digest = reference_digest(
+                &doc,
+                &r.uri,
+                &r.transforms,
+                &r.signature_id,
+                self.cfg.references_digest,
+            )?;
             filled = filled.replacen(&r.token, &b64::encode(&digest), 1);
         }
         let doc = Document::parse_str(filled.clone(), encoding.clone())?;
-        let (method, comments) = Method::from_uri(&self.cfg.signed_info_c14n).unwrap_or((Method::Inclusive, false));
+        let (method, comments) =
+            Method::from_uri(&self.cfg.signed_info_c14n).unwrap_or((Method::Inclusive, false));
         let mut signed_infos = Vec::new();
         for sig in &self.signatures {
             let sig_el = doc
@@ -374,11 +448,19 @@ impl<'a> Builder<'a> {
             let canon = c14n::canonicalize_element(
                 &doc,
                 si,
-                Options { method, with_comments: comments, exclude: &c14n::no_exclusion },
+                Options {
+                    method,
+                    with_comments: comments,
+                    exclude: &c14n::no_exclusion,
+                },
             );
             signed_infos.push(canon.into_bytes());
         }
-        Ok(XadesPreSign { base: filled, encoding, signed_infos })
+        Ok(XadesPreSign {
+            base: filled,
+            encoding,
+            signed_infos,
+        })
     }
 }
 
@@ -393,17 +475,21 @@ pub fn reference_digest(
     let target = if uri.is_empty() {
         None
     } else {
-        let id = uri
-            .strip_prefix('#')
-            .ok_or_else(|| Error::UnsupportedOperation(format!("referencia externa no soportada: {uri}")))?;
-        Some(doc.find_by_id(id).ok_or_else(|| Error::InvalidSignature(format!("no se encuentra el nodo referenciado {uri}")))?)
+        let id = uri.strip_prefix('#').ok_or_else(|| {
+            Error::UnsupportedOperation(format!("referencia externa no soportada: {uri}"))
+        })?;
+        Some(doc.find_by_id(id).ok_or_else(|| {
+            Error::InvalidSignature(format!("no se encuentra el nodo referenciado {uri}"))
+        })?)
     };
     if transforms.first() == Some(&Transform::Base64) {
         let text: String = match target {
             Some(t) => doc.text_content(t),
             None => doc.text_content(doc.root),
         };
-        let raw = b64::decode(&text).map_err(|e| Error::InvalidData(format!("Base64 invalido en el objeto firmado: {e}")))?;
+        let raw = b64::decode(&text).map_err(|e| {
+            Error::InvalidData(format!("Base64 invalido en el objeto firmado: {e}"))
+        })?;
         return Ok(digest.digest(&raw));
     }
     let xpath = transforms.contains(&Transform::XPathNotSignature);
@@ -427,7 +513,11 @@ pub fn reference_digest(
         .unwrap_or((Method::Inclusive, false));
     // Without an explicit c14n transform, a same-document reference is still converted with
     // inclusive C14N (comments removed for URI="" and "#id").
-    let opts = Options { method, with_comments: comments && !uri.is_empty(), exclude: &exclude };
+    let opts = Options {
+        method,
+        with_comments: comments && !uri.is_empty(),
+        exclude: &exclude,
+    };
     let canon = match target {
         Some(t) => c14n::canonicalize_element(doc, t, opts),
         None => c14n::canonicalize_document(doc, opts),
@@ -438,7 +528,9 @@ pub fn reference_digest(
 /// Applies the PKCS#1 signatures to the pre-sign output.
 pub fn postsign(pre: &XadesPreSign, pkcs1: &[Vec<u8>]) -> Result<Vec<u8>> {
     if pkcs1.len() != pre.signed_infos.len() {
-        return Err(Error::InvalidData("numero de firmas PKCS#1 incorrecto".into()));
+        return Err(Error::InvalidData(
+            "numero de firmas PKCS#1 incorrecto".into(),
+        ));
     }
     let mut text = pre.base.clone();
     for (i, s) in pkcs1.iter().enumerate() {
@@ -451,7 +543,11 @@ pub fn postsign(pre: &XadesPreSign, pkcs1: &[Vec<u8>]) -> Result<Vec<u8>> {
     Ok(dom::encode(&text, pre.encoding.as_deref()))
 }
 
-fn finish_with_key(pre: XadesPreSign, key: &dyn SignerKey, algo: SignatureAlgorithm) -> Result<Vec<u8>> {
+fn finish_with_key(
+    pre: XadesPreSign,
+    key: &dyn SignerKey,
+    algo: SignatureAlgorithm,
+) -> Result<Vec<u8>> {
     let sigs = pre
         .signed_infos
         .iter()
@@ -468,7 +564,11 @@ const XML_DECL: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
 
 fn data_format(cfg: &XadesConfig, data: &[u8], is_xml: bool) -> (String, Option<String>) {
     let mime = cfg.mime_type.clone().unwrap_or_else(|| {
-        if is_xml { "text/xml".to_string() } else { mime::detect(data).mime_type.to_string() }
+        if is_xml {
+            "text/xml".to_string()
+        } else {
+            mime::detect(data).mime_type.to_string()
+        }
     });
     let oid = cfg.content_type_oid.clone().or_else(|| {
         let o = mime::mime_to_oid(&mime);
@@ -489,7 +589,8 @@ fn insert_before_end(doc: &Document, el: usize, insert: &str) -> String {
     let node = doc.node(el);
     let name = doc.name(el).unwrap_or_default();
     let src = &doc.source;
-    let self_closing = src[node.span.0..node.span.1].ends_with("/>") && node.content_end == node.span.1 - 2;
+    let self_closing =
+        src[node.span.0..node.span.1].ends_with("/>") && node.content_end == node.span.1 - 2;
     if self_closing {
         let mut s = String::with_capacity(src.len() + insert.len());
         s.push_str(&src[..node.content_end]);
@@ -555,7 +656,12 @@ pub fn presign_sign(
                 token: String::new(),
                 signature_id: String::new(),
             };
-            let dof = DataObjectFormat { reference_id: ref_id, mime_type, oid, encoding };
+            let dof = DataObjectFormat {
+                reference_id: ref_id,
+                mime_type,
+                oid,
+                encoding,
+            };
             let sig = b.signature(vec![r], vec![dof], &object, false)?;
             b.finish(format!("{XML_DECL}{sig}"), None)
         }
@@ -591,16 +697,29 @@ pub fn presign_sign(
                 token: String::new(),
                 signature_id: String::new(),
             };
-            let dof = DataObjectFormat { reference_id: ref_id, mime_type, oid, encoding };
+            let dof = DataObjectFormat {
+                reference_id: ref_id,
+                mime_type,
+                oid,
+                encoding,
+            };
             let sig = b.signature(vec![r], vec![dof], "", false)?;
             let root = &cfg.root_name;
-            b.finish(format!("{XML_DECL}<{root} Id=\"{root_id}\">{content}{sig}</{root}>"), None)
+            b.finish(
+                format!("{XML_DECL}<{root} Id=\"{root_id}\">{content}{sig}</{root}>"),
+                None,
+            )
         }
         Packaging::Enveloped => {
             let doc = xml.ok_or_else(|| {
-                Error::InvalidData("La firma XAdES Enveloped solo es aplicable a documentos XML".into())
+                Error::InvalidData(
+                    "La firma XAdES Enveloped solo es aplicable a documentos XML".into(),
+                )
             })?;
-            let uri = doc.attr(doc.root, "Id").map(|id| format!("#{id}")).unwrap_or_default();
+            let uri = doc
+                .attr(doc.root, "Id")
+                .map(|id| format!("#{id}"))
+                .unwrap_or_default();
             let mut transforms = vec![Transform::Enveloped];
             if !cfg.facturae {
                 if let Some(t) = c14n_t() {
@@ -611,8 +730,20 @@ pub fn presign_sign(
                 }
             }
             let (mime_type, oid) = data_format(&cfg, data, true);
-            let r = RefSpec { id: Some(ref_id.clone()), uri, type_uri: None, transforms, token: String::new(), signature_id: String::new() };
-            let dof = DataObjectFormat { reference_id: ref_id, mime_type, oid, encoding: None };
+            let r = RefSpec {
+                id: Some(ref_id.clone()),
+                uri,
+                type_uri: None,
+                transforms,
+                token: String::new(),
+                signature_id: String::new(),
+            };
+            let dof = DataObjectFormat {
+                reference_id: ref_id,
+                mime_type,
+                oid,
+                encoding: None,
+            };
             let sig = b.signature(vec![r], vec![dof], "", false)?;
             let text = insert_before_end(&doc, doc.root, &sig);
             b.finish(text, doc.encoding.clone())
@@ -620,7 +751,12 @@ pub fn presign_sign(
     }
 }
 
-pub fn sign(data: &[u8], key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
+pub fn sign(
+    data: &[u8],
+    key: &dyn SignerKey,
+    algo: SignatureAlgorithm,
+    params: &ExtraParams,
+) -> Result<Vec<u8>> {
     let algo = algo.with_key(key.key_algorithm()?);
     let pre = presign_sign(data, key.certificate_chain(), algo, params, now())?;
     finish_with_key(pre, key, algo)
@@ -637,7 +773,10 @@ pub fn signatures(doc: &Document) -> Vec<usize> {
         .filter(|&n| doc.is_element(n, DS_NS, "Signature"))
         .filter(|&n| {
             let p = doc.node(n).parent;
-            !p.is_some_and(|p| doc.expanded_name(p).is_some_and(|(_, l)| l.ends_with("TimeStamp")))
+            !p.is_some_and(|p| {
+                doc.expanded_name(p)
+                    .is_some_and(|(_, l)| l.ends_with("TimeStamp"))
+            })
         })
         .collect()
 }
@@ -646,28 +785,39 @@ pub fn is_xades(data: &[u8]) -> bool {
     if !mime::is_xml(data) {
         return false;
     }
-    let Ok(doc) = Document::parse(data) else { return false };
+    let Ok(doc) = Document::parse(data) else {
+        return false;
+    };
     signatures(&doc).iter().any(|&s| {
-        doc.descendants(s).into_iter().any(|n| doc.expanded_name(n).is_some_and(|(_, l)| l == "QualifyingProperties"))
+        doc.descendants(s).into_iter().any(|n| {
+            doc.expanded_name(n)
+                .is_some_and(|(_, l)| l == "QualifyingProperties")
+        })
     })
 }
 
 fn child(doc: &Document, el: usize, ns: &str, local: &str) -> Option<usize> {
-    doc.element_children(el).find(|&c| doc.is_element(c, ns, local))
+    doc.element_children(el)
+        .find(|&c| doc.is_element(c, ns, local))
 }
 
 /// Data references (not SignedProperties/KeyInfo) of a signature: (URI, Type, transforms).
 fn data_references(doc: &Document, sig: usize) -> Vec<(String, Option<String>, Vec<Transform>)> {
-    let Some(si) = child(doc, sig, DS_NS, "SignedInfo") else { return Vec::new() };
+    let Some(si) = child(doc, sig, DS_NS, "SignedInfo") else {
+        return Vec::new();
+    };
     doc.element_children(si)
         .filter(|&r| doc.is_element(r, DS_NS, "Reference"))
         .filter_map(|r| {
             let t = doc.attr(r, "Type").map(str::to_string);
-            if t.as_deref().is_some_and(|t| t.ends_with("#SignedProperties")) {
+            if t.as_deref()
+                .is_some_and(|t| t.ends_with("#SignedProperties"))
+            {
                 return None;
             }
             let uri = doc.attr(r, "URI").unwrap_or("").to_string();
-            let ki = child(doc, sig, DS_NS, "KeyInfo").and_then(|k| doc.attr(k, "Id").map(|i| format!("#{i}")));
+            let ki = child(doc, sig, DS_NS, "KeyInfo")
+                .and_then(|k| doc.attr(k, "Id").map(|i| format!("#{i}")));
             if ki.as_deref() == Some(uri.as_str()) {
                 return None;
             }
@@ -678,7 +828,9 @@ fn data_references(doc: &Document, sig: usize) -> Vec<(String, Option<String>, V
                             BASE64_TRANSFORM => Some(Transform::Base64),
                             ENVELOPED_TRANSFORM => Some(Transform::Enveloped),
                             XPATH_TRANSFORM => Some(Transform::XPathNotSignature),
-                            u if Method::from_uri(u).is_some() => Some(Transform::C14n(u.to_string())),
+                            u if Method::from_uri(u).is_some() => {
+                                Some(Transform::C14n(u.to_string()))
+                            }
                             _ => None,
                         })
                         .collect()
@@ -698,7 +850,9 @@ pub fn presign_cosign(
 ) -> Result<XadesPreSign> {
     let doc = Document::parse(signature)?;
     let sigs = signatures(&doc);
-    let first = *sigs.first().ok_or_else(|| Error::InvalidSignature("El XML no contiene firmas".into()))?;
+    let first = *sigs
+        .first()
+        .ok_or_else(|| Error::InvalidSignature("El XML no contiene firmas".into()))?;
     let refs = data_references(&doc, first);
     let (uri, type_uri, transforms) = refs
         .into_iter()
@@ -712,12 +866,17 @@ pub fn presign_cosign(
         let obj = doc
             .find_by_id(uri.trim_start_matches('#'))
             .ok_or_else(|| Error::InvalidSignature("No se encuentra el objeto firmado".into()))?;
-        let data: Vec<u8> = if doc.attr(obj, "Encoding") == Some(BASE64_TRANSFORM) || transforms.first() == Some(&Transform::Base64) {
+        let data: Vec<u8> = if doc.attr(obj, "Encoding") == Some(BASE64_TRANSFORM)
+            || transforms.first() == Some(&Transform::Base64)
+        {
             b64::decode(&doc.text_content(obj)).map_err(|e| Error::InvalidData(e.to_string()))?
         } else {
             let node = doc.node(obj);
-            let open_end = doc.source[node.span.0..].find('>').map(|i| node.span.0 + i + 1).unwrap_or(node.span.0);
-            doc.source[open_end..node.content_end].as_bytes().to_vec()
+            let open_end = doc.source[node.span.0..]
+                .find('>')
+                .map(|i| node.span.0 + i + 1)
+                .unwrap_or(node.span.0);
+            doc.source.as_bytes()[open_end..node.content_end].to_vec()
         };
         cfg.packaging = Packaging::Enveloping;
         if cfg.mime_type.is_none() {
@@ -729,8 +888,16 @@ pub fn presign_cosign(
         let (mime_type, oid) = data_format(&cfg, &data, xml);
         let (object, tr, encoding) = if xml {
             (
-                format!("<ds:Object Id=\"{obj_id}\" MimeType=\"{}\">{}</ds:Object>", escape(&mime_type), String::from_utf8_lossy(&data)),
-                cfg.c14n_transform.clone().map(Transform::C14n).into_iter().collect(),
+                format!(
+                    "<ds:Object Id=\"{obj_id}\" MimeType=\"{}\">{}</ds:Object>",
+                    escape(&mime_type),
+                    String::from_utf8_lossy(&data)
+                ),
+                cfg.c14n_transform
+                    .clone()
+                    .map(Transform::C14n)
+                    .into_iter()
+                    .collect(),
                 None,
             )
         } else {
@@ -744,8 +911,20 @@ pub fn presign_cosign(
                 Some(BASE64_TRANSFORM.to_string()),
             )
         };
-        let r = RefSpec { id: Some(ref_id.clone()), uri: format!("#{obj_id}"), type_uri: Some(OBJECT_TYPE.into()), transforms: tr, token: String::new(), signature_id: String::new() };
-        let dof = DataObjectFormat { reference_id: ref_id, mime_type, oid, encoding };
+        let r = RefSpec {
+            id: Some(ref_id.clone()),
+            uri: format!("#{obj_id}"),
+            type_uri: Some(OBJECT_TYPE.into()),
+            transforms: tr,
+            token: String::new(),
+            signature_id: String::new(),
+        };
+        let dof = DataObjectFormat {
+            reference_id: ref_id,
+            mime_type,
+            oid,
+            encoding,
+        };
         let sig = b.signature(vec![r], vec![dof], &object, false)?;
         let text = if doc.is_element(doc.root, DS_NS, "Signature") {
             format!(
@@ -763,7 +942,11 @@ pub fn presign_cosign(
 
     // Detached / enveloped: a new signature next to the existing ones with the same reference.
     let mut b = Builder::new(&cfg, chain, algo, time);
-    let target = if uri.is_empty() { Some(doc.root) } else { doc.find_by_id(uri.trim_start_matches('#')) };
+    let target = if uri.is_empty() {
+        Some(doc.root)
+    } else {
+        doc.find_by_id(uri.trim_start_matches('#'))
+    };
     let mime_type = target
         .and_then(|t| doc.attr(t, "MimeType").map(str::to_string))
         .or(cfg.mime_type.clone())
@@ -773,7 +956,14 @@ pub fn presign_cosign(
         let o = mime::mime_to_oid(&mime_type);
         (o != mime::DEFAULT_CONTENT_OID_DATA).then_some(o)
     });
-    let r = RefSpec { id: Some(ref_id.clone()), uri: uri.clone(), type_uri: None, transforms, token: String::new(), signature_id: String::new() };
+    let r = RefSpec {
+        id: Some(ref_id.clone()),
+        uri: uri.clone(),
+        type_uri: None,
+        transforms,
+        token: String::new(),
+        signature_id: String::new(),
+    };
     let dof = DataObjectFormat {
         reference_id: ref_id,
         mime_type,
@@ -786,7 +976,12 @@ pub fn presign_cosign(
     b.finish(text, doc.encoding.clone())
 }
 
-pub fn cosign(signature: &[u8], key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
+pub fn cosign(
+    signature: &[u8],
+    key: &dyn SignerKey,
+    algo: SignatureAlgorithm,
+    params: &ExtraParams,
+) -> Result<Vec<u8>> {
     let algo = algo.with_key(key.key_algorithm()?);
     let pre = presign_cosign(signature, key.certificate_chain(), algo, params, now())?;
     finish_with_key(pre, key, algo)
@@ -799,15 +994,28 @@ pub fn cosign(signature: &[u8], key: &dyn SignerKey, algo: SignatureAlgorithm, p
 fn qualifying_properties(doc: &Document, sig: usize) -> Option<usize> {
     doc.element_children(sig)
         .filter(|&o| doc.is_element(o, DS_NS, "Object"))
-        .find_map(|o| doc.element_children(o).find(|&q| doc.expanded_name(q).is_some_and(|(_, l)| l == "QualifyingProperties")))
+        .find_map(|o| {
+            doc.element_children(o).find(|&q| {
+                doc.expanded_name(q)
+                    .is_some_and(|(_, l)| l == "QualifyingProperties")
+            })
+        })
 }
 
 fn direct_countersignatures(doc: &Document, sig: usize) -> Vec<usize> {
-    let Some(qp) = qualifying_properties(doc, sig) else { return Vec::new() };
+    let Some(qp) = qualifying_properties(doc, sig) else {
+        return Vec::new();
+    };
     doc.descendants(qp)
         .into_iter()
-        .filter(|&n| doc.expanded_name(n).is_some_and(|(_, l)| l == "CounterSignature"))
-        .filter_map(|cs| doc.element_children(cs).find(|&s| doc.is_element(s, DS_NS, "Signature")))
+        .filter(|&n| {
+            doc.expanded_name(n)
+                .is_some_and(|(_, l)| l == "CounterSignature")
+        })
+        .filter_map(|cs| {
+            doc.element_children(cs)
+                .find(|&s| doc.is_element(s, DS_NS, "Signature"))
+        })
         .filter(|&s| {
             // Only countersignatures whose closest enclosing signature is `sig`.
             let mut cur = doc.node(s).parent;
@@ -837,8 +1045,16 @@ pub fn presign_countersign(
     }
     let targets: Vec<usize> = match target {
         CounterSignTarget::Tree => all.clone(),
-        CounterSignTarget::Leafs => all.iter().copied().filter(|&s| direct_countersignatures(&doc, s).is_empty()).collect(),
-        _ => return Err(Error::UnsupportedOperation("Solo se soporta contrafirmar el arbol o las hojas".into())),
+        CounterSignTarget::Leafs => all
+            .iter()
+            .copied()
+            .filter(|&s| direct_countersignatures(&doc, s).is_empty())
+            .collect(),
+        _ => {
+            return Err(Error::UnsupportedOperation(
+                "Solo se soporta contrafirmar el arbol o las hojas".into(),
+            ))
+        }
     };
     let cfg = XadesConfig::from_params(params)?;
     let old_ns = cfg.xades_ns.contains("v1.1.1") || cfg.xades_ns.contains("v1.2.2");
@@ -847,26 +1063,45 @@ pub fn presign_countersign(
     for &t in &targets {
         let sv = child(&doc, t, DS_NS, "SignatureValue")
             .and_then(|v| doc.attr(v, "Id"))
-            .ok_or_else(|| Error::InvalidSignature("La firma a contrafirmar no tiene identificador en SignatureValue".into()))?
+            .ok_or_else(|| {
+                Error::InvalidSignature(
+                    "La firma a contrafirmar no tiene identificador en SignatureValue".into(),
+                )
+            })?
             .to_string();
         let qp = qualifying_properties(&doc, t)
             .ok_or_else(|| Error::InvalidSignature("La firma a contrafirmar no es XAdES".into()))?;
-        let prefix = doc.name(qp).and_then(|n| n.split_once(':').map(|(p, _)| p.to_string()));
+        let prefix = doc
+            .name(qp)
+            .and_then(|n| n.split_once(':').map(|(p, _)| p.to_string()));
         let px = prefix.map(|p| format!("{p}:")).unwrap_or_default();
         let ref_id = format!("Reference-{}", uuid());
         let r = RefSpec {
             id: Some(ref_id.clone()),
             uri: format!("#{sv}"),
             type_uri: (!old_ns).then(|| COUNTERSIGNED_TYPE.to_string()),
-            transforms: cfg.c14n_transform.clone().map(Transform::C14n).into_iter().collect(),
+            transforms: cfg
+                .c14n_transform
+                .clone()
+                .map(Transform::C14n)
+                .into_iter()
+                .collect(),
             token: String::new(),
             signature_id: String::new(),
         };
-        let dof = DataObjectFormat { reference_id: ref_id, mime_type: "text/xml".into(), oid: Some(XML_OID.into()), encoding: None };
+        let dof = DataObjectFormat {
+            reference_id: ref_id,
+            mime_type: "text/xml".into(),
+            oid: Some(XML_OID.into()),
+            encoding: None,
+        };
         let sig = b.signature(vec![r], vec![dof], "", true)?;
         let cs = format!("<{px}CounterSignature>{sig}</{px}CounterSignature>");
         // Where to insert.
-        let up = doc.element_children(qp).find(|&c| doc.expanded_name(c).is_some_and(|(_, l)| l == "UnsignedProperties"));
+        let up = doc.element_children(qp).find(|&c| {
+            doc.expanded_name(c)
+                .is_some_and(|(_, l)| l == "UnsignedProperties")
+        });
         let (at, text) = match up {
             Some(up) => {
                 let usp = doc
@@ -889,11 +1124,13 @@ pub fn presign_countersign(
         .into_iter()
         .map(|(el, text)| (doc.node(el).content_end, el, text))
         .collect();
-    positions.sort_by(|a, b| b.0.cmp(&a.0));
+    positions.sort_by_key(|p| std::cmp::Reverse(p.0));
     let mut out = doc.source.clone();
     for (pos, el, text) in positions {
         let node = doc.node(el);
-        if node.content_end == node.span.1 - 2 && doc.source[node.span.0..node.span.1].ends_with("/>") {
+        if node.content_end == node.span.1 - 2
+            && doc.source[node.span.0..node.span.1].ends_with("/>")
+        {
             let name = doc.name(el).unwrap_or_default();
             out.replace_range(pos..node.span.1, &format!(">{text}</{name}>"));
         } else {
@@ -911,6 +1148,13 @@ pub fn countersign(
     params: &ExtraParams,
 ) -> Result<Vec<u8>> {
     let algo = algo.with_key(key.key_algorithm()?);
-    let pre = presign_countersign(signature, target, key.certificate_chain(), algo, params, now())?;
+    let pre = presign_countersign(
+        signature,
+        target,
+        key.certificate_chain(),
+        algo,
+        params,
+        now(),
+    )?;
     finish_with_key(pre, key, algo)
 }

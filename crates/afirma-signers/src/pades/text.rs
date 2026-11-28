@@ -68,9 +68,18 @@ pub fn expand_template(template: &str, v: &TemplateValues<'_>) -> String {
         .replace("$$SUBJECTDN$$", &cert.subject_dn())
         .replace("$$ISSUERCN$$", &cert.issuer_cn().unwrap_or_default())
         .replace("$$CERTSERIAL$$", &cert.serial_hex())
-        .replace("$$GIVENNAME$$", &cert.subject_attr(oids::AT_GIVEN_NAME).unwrap_or_default())
-        .replace("$$SURNAME$$", &cert.subject_attr(oids::AT_SURNAME).unwrap_or_default())
-        .replace("$$ORGANIZATION$$", &cert.subject_attr(oids::AT_ORGANIZATION).unwrap_or_default())
+        .replace(
+            "$$GIVENNAME$$",
+            &cert.subject_attr(oids::AT_GIVEN_NAME).unwrap_or_default(),
+        )
+        .replace(
+            "$$SURNAME$$",
+            &cert.subject_attr(oids::AT_SURNAME).unwrap_or_default(),
+        )
+        .replace(
+            "$$ORGANIZATION$$",
+            &cert.subject_attr(oids::AT_ORGANIZATION).unwrap_or_default(),
+        )
         .replace("$$REASON$$", v.reason.unwrap_or(""))
         .replace("$$LOCATION$$", v.location.unwrap_or(""))
         .replace("$$CONTACT$$", v.contact.unwrap_or(""));
@@ -153,7 +162,10 @@ mod tests {
     #[test]
     fn date_patterns() {
         let t = time::macros::datetime!(2026-11-28 17:04:05 UTC);
-        assert_eq!(java_date_format("dd/MM/yyyy HH:mm:ss z", t), "28/11/2026 17:04:05 UTC");
+        assert_eq!(
+            java_date_format("dd/MM/yyyy HH:mm:ss z", t),
+            "28/11/2026 17:04:05 UTC"
+        );
         assert_eq!(java_date_format("yyyy-MM-dd'T'HH", t), "2026-11-28T17");
         assert_eq!(pdf_date(t), "D:20261128170405+00'00'");
     }

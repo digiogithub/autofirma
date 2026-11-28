@@ -23,7 +23,10 @@ impl Eq for Certificate {}
 impl Certificate {
     pub fn from_der(der: &[u8]) -> Result<Self> {
         let parsed = X509::from_der(der).map_err(|e| Error::InvalidData(format!("X.509: {e}")))?;
-        Ok(Self { der: der.to_vec(), parsed })
+        Ok(Self {
+            der: der.to_vec(),
+            parsed,
+        })
     }
 
     /// Accepts DER, PEM or Base64 (either alphabet) of DER.
@@ -87,16 +90,27 @@ impl Certificate {
     /// Serial number in lowercase hex without leading zero bytes.
     pub fn serial_hex(&self) -> String {
         let bytes = self.serial_bytes();
-        let start = bytes.iter().position(|b| *b != 0).unwrap_or(bytes.len().saturating_sub(1));
+        let start = bytes
+            .iter()
+            .position(|b| *b != 0)
+            .unwrap_or(bytes.len().saturating_sub(1));
         bytes[start..].iter().map(|b| format!("{b:02x}")).collect()
     }
 
     pub fn not_before(&self) -> SystemTime {
-        self.parsed.tbs_certificate().validity().not_before.to_system_time()
+        self.parsed
+            .tbs_certificate()
+            .validity()
+            .not_before
+            .to_system_time()
     }
 
     pub fn not_after(&self) -> SystemTime {
-        self.parsed.tbs_certificate().validity().not_after.to_system_time()
+        self.parsed
+            .tbs_certificate()
+            .validity()
+            .not_after
+            .to_system_time()
     }
 
     pub fn is_expired_at(&self, t: SystemTime) -> bool {
@@ -104,7 +118,12 @@ impl Certificate {
     }
 
     pub fn key_algorithm(&self) -> Result<KeyAlgorithm> {
-        let oid = self.parsed.tbs_certificate().subject_public_key_info().algorithm.oid;
+        let oid = self
+            .parsed
+            .tbs_certificate()
+            .subject_public_key_info()
+            .algorithm
+            .oid;
         if oid == oids::RSA_ENCRYPTION {
             Ok(KeyAlgorithm::Rsa)
         } else if oid == oids::EC_PUBLIC_KEY {
@@ -116,7 +135,11 @@ impl Certificate {
 
     /// DER of the SubjectPublicKeyInfo.
     pub fn spki_der(&self) -> Result<Vec<u8>> {
-        Ok(self.parsed.tbs_certificate().subject_public_key_info().to_der()?)
+        Ok(self
+            .parsed
+            .tbs_certificate()
+            .subject_public_key_info()
+            .to_der()?)
     }
 
     /// Raw extension value (the OCTET STRING contents) by OID.
@@ -164,11 +187,16 @@ pub fn directory_string(value: &der::Any) -> Option<String> {
     use der::Tag;
     let bytes = value.value();
     match der::Tagged::tag(value) {
-        Tag::Utf8String | Tag::PrintableString | Tag::Ia5String | Tag::TeletexString
+        Tag::Utf8String
+        | Tag::PrintableString
+        | Tag::Ia5String
+        | Tag::TeletexString
         | Tag::VisibleString => Some(String::from_utf8_lossy(bytes).into_owned()),
         Tag::BmpString => {
-            let units: Vec<u16> =
-                bytes.chunks(2).map(|c| u16::from_be_bytes([c[0], *c.get(1).unwrap_or(&0)])).collect();
+            let units: Vec<u16> = bytes
+                .chunks(2)
+                .map(|c| u16::from_be_bytes([c[0], *c.get(1).unwrap_or(&0)]))
+                .collect();
             Some(String::from_utf16_lossy(&units))
         }
         _ => None,

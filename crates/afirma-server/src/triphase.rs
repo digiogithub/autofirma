@@ -52,13 +52,19 @@ pub enum Reply {
 pub fn handle(shared: &Shared, body: &str) -> Reply {
     let p = forms::parse(body, true);
     let get = |k: &str| p.get(k).map(String::as_str).filter(|v| !v.is_empty());
-    let Some(op) = get("op") else { return Reply::Line(err(1, None)) };
+    let Some(op) = get("op") else {
+        return Reply::Line(err(1, None));
+    };
     let op_lower = op.to_ascii_lowercase();
     if op_lower != "pre" && op_lower != "post" {
         return Reply::Line(err(11, None));
     }
-    let Some(cop) = get("cop").and_then(CryptoOp::parse) else { return Reply::Line(err(13, None)) };
-    let Some(format_name) = get("format") else { return Reply::Line(err(4, None)) };
+    let Some(cop) = get("cop").and_then(CryptoOp::parse) else {
+        return Reply::Line(err(13, None));
+    };
+    let Some(format_name) = get("format") else {
+        return Reply::Line(err(4, None));
+    };
     let mut params = match get("params") {
         Some(pb) => match Properties::from_base64(pb) {
             Some(pr) => pr,
@@ -67,18 +73,29 @@ pub fn handle(shared: &Shared, body: &str) -> Reply {
         None => Properties::new(),
     };
     let session = if op_lower == "post" {
-        let Some(s) = get("session") else { return Reply::Line(err(15, None)) };
-        match b64::decode(s.trim()).ok().and_then(|x| TriphaseData::from_xml(&x).ok()) {
+        let Some(s) = get("session") else {
+            return Reply::Line(err(15, None));
+        };
+        match b64::decode(s.trim())
+            .ok()
+            .and_then(|x| TriphaseData::from_xml(&x).ok())
+        {
             Some(td) => Some(td),
             None => return Reply::Line(err(6, None)),
         }
     } else {
         None
     };
-    let Some(cert_param) = get("cert") else { return Reply::Line(err(5, None)) };
+    let Some(cert_param) = get("cert") else {
+        return Reply::Line(err(5, None));
+    };
     let chain: Vec<Certificate> = match cert_param
         .split(',')
-        .map(|c| b64::decode(c).ok().and_then(|d| Certificate::from_der(&d).ok()))
+        .map(|c| {
+            b64::decode(c)
+                .ok()
+                .and_then(|d| Certificate::from_der(&d).ok())
+        })
         .collect::<Option<Vec<_>>>()
     {
         Some(c) if !c.is_empty() => c,
@@ -86,8 +103,16 @@ pub fn handle(shared: &Shared, body: &str) -> Reply {
     };
     params.remove("validatePkcs1");
     params.set("headless", "true");
-    let phase = if op_lower == "pre" { "prefirma" } else { "postfirma" };
-    let mut doc = match shared.cfg.docs.get_document(get("doc").unwrap_or(""), &chain, &params) {
+    let phase = if op_lower == "pre" {
+        "prefirma"
+    } else {
+        "postfirma"
+    };
+    let mut doc = match shared
+        .cfg
+        .docs
+        .get_document(get("doc").unwrap_or(""), &chain, &params)
+    {
         Ok(d) => d,
         Err(_) => return Reply::Line(err14(phase)),
     };
@@ -95,16 +120,22 @@ pub fn handle(shared: &Shared, body: &str) -> Reply {
     if algo_name.to_ascii_uppercase().starts_with("MD") {
         return Reply::Line(err(20, None));
     }
-    let Ok(algo) = SignatureAlgorithm::parse(algo_name) else { return Reply::Line(err(20, None)) };
+    let Ok(algo) = SignatureAlgorithm::parse(algo_name) else {
+        return Reply::Line(err(20, None));
+    };
     let algo = match chain[0].key_algorithm() {
         Ok(k) => algo.with_key(k),
         Err(_) => return Reply::Line(err(7, None)),
     };
-    let Ok(format) = SignFormat::parse(format_name) else { return Reply::Line(err(8, None)) };
+    let Ok(format) = SignFormat::parse(format_name) else {
+        return Reply::Line(err(8, None));
+    };
     // Deprecated explicit XAdES: the server signs the SHA-1 of the document.
     if format == SignFormat::Xades
         && cop == CryptoOp::Sign
-        && params.get("mode").is_some_and(|m| m.eq_ignore_ascii_case("explicit"))
+        && params
+            .get("mode")
+            .is_some_and(|m| m.eq_ignore_ascii_case("explicit"))
     {
         doc = DigestAlgorithm::Sha1.digest(&doc);
         params.set("mimeType", "hash/sha1");
@@ -136,7 +167,11 @@ pub fn handle(shared: &Shared, body: &str) -> Reply {
             if !params.contains("format") {
                 params.set("format", format_name);
             }
-            match shared.cfg.docs.store_document(get("doc").unwrap_or(""), &chain, &signed, &params) {
+            match shared
+                .cfg
+                .docs
+                .store_document(get("doc").unwrap_or(""), &chain, &signed, &params)
+            {
                 Ok(newid) => Reply::Line(format!("OK NEWID={newid}")),
                 Err(e) => Reply::Line(err(10, Some(&e.to_string()))),
             }

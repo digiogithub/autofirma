@@ -3,7 +3,10 @@
 //! Like the original configurator, a private root CA (`Autofirma ROOT`) issues a server
 //! certificate for `127.0.0.1` / `localhost`; the installer makes browsers trust the CA.
 
-use rcgen::{BasicConstraints, CertificateParams, DnType, ExtendedKeyUsagePurpose, IsCa, KeyPair, KeyUsagePurpose, SanType};
+use rcgen::{
+    BasicConstraints, CertificateParams, DnType, ExtendedKeyUsagePurpose, IsCa, KeyPair,
+    KeyUsagePurpose, SanType,
+};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -38,22 +41,41 @@ pub fn generate() -> Result<Identity, TlsError> {
     let g = |e: rcgen::Error| TlsError::Generate(e.to_string());
     let ca_key = KeyPair::generate().map_err(g)?;
     let mut ca_params = CertificateParams::new(Vec::<String>::new()).map_err(g)?;
-    ca_params.distinguished_name.push(DnType::CommonName, "Autofirma ROOT");
+    ca_params
+        .distinguished_name
+        .push(DnType::CommonName, "Autofirma ROOT");
     ca_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
-    ca_params.key_usages = vec![KeyUsagePurpose::KeyCertSign, KeyUsagePurpose::CrlSign, KeyUsagePurpose::DigitalSignature];
+    ca_params.key_usages = vec![
+        KeyUsagePurpose::KeyCertSign,
+        KeyUsagePurpose::CrlSign,
+        KeyUsagePurpose::DigitalSignature,
+    ];
     validity(&mut ca_params, 10);
     let ca = rcgen::CertifiedIssuer::self_signed(ca_params, ca_key).map_err(g)?;
 
     let key = KeyPair::generate().map_err(g)?;
     let mut params = CertificateParams::new(vec!["localhost".to_string()]).map_err(g)?;
-    params.subject_alt_names.push(SanType::IpAddress(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)));
-    params.distinguished_name.push(DnType::CommonName, "127.0.0.1");
+    params
+        .subject_alt_names
+        .push(SanType::IpAddress(std::net::IpAddr::V4(
+            std::net::Ipv4Addr::LOCALHOST,
+        )));
+    params
+        .distinguished_name
+        .push(DnType::CommonName, "127.0.0.1");
     params.is_ca = IsCa::ExplicitNoCa;
-    params.key_usages = vec![KeyUsagePurpose::DigitalSignature, KeyUsagePurpose::KeyEncipherment];
+    params.key_usages = vec![
+        KeyUsagePurpose::DigitalSignature,
+        KeyUsagePurpose::KeyEncipherment,
+    ];
     params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
     validity(&mut params, 10);
     let cert = params.signed_by(&key, &ca).map_err(g)?;
-    Ok(Identity { ca_pem: ca.pem(), cert_pem: cert.pem(), key_pem: key.serialize_pem() })
+    Ok(Identity {
+        ca_pem: ca.pem(),
+        cert_pem: cert.pem(),
+        key_pem: key.serialize_pem(),
+    })
 }
 
 impl Identity {
@@ -101,7 +123,12 @@ fn write_private(path: &Path, content: &str) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path)?;
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(path)?;
         std::io::Write::write_all(&mut f, content.as_bytes())
     }
     #[cfg(not(unix))]

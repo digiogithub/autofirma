@@ -20,16 +20,18 @@ impl Pkcs12Store {
     pub fn from_bytes(data: &[u8], password: &str) -> Result<Self> {
         let ks = p12_keystore::KeyStore::from_pkcs12(data, password, Pkcs12ImportPolicy::Relaxed)
             .map_err(|e| {
-                let msg = e.to_string();
-                if msg.to_ascii_lowercase().contains("mac") || msg.contains("password") {
-                    Error::KeystoreLocked
-                } else {
-                    Error::Keystore(msg)
-                }
-            })?;
+            let msg = e.to_string();
+            if msg.to_ascii_lowercase().contains("mac") || msg.contains("password") {
+                Error::KeystoreLocked
+            } else {
+                Error::Keystore(msg)
+            }
+        })?;
         let mut entries = Vec::new();
         for (alias, entry) in ks.entries() {
-            let KeyStoreEntry::PrivateKeyChain(chain) = entry else { continue };
+            let KeyStoreEntry::PrivateKeyChain(chain) = entry else {
+                continue;
+            };
             let certs: Vec<Certificate> = chain
                 .certs()
                 .iter()
@@ -40,7 +42,10 @@ impl Pkcs12Store {
             }
             let certs = order_chain(certs);
             let key = SoftwareRsaKey::from_pkcs8_der(chain.key().as_der(), certs)?;
-            entries.push(KeyEntry { alias: alias.clone(), key: Arc::new(key) });
+            entries.push(KeyEntry {
+                alias: alias.clone(),
+                key: Arc::new(key),
+            });
         }
         Ok(Self { entries })
     }
@@ -60,10 +65,9 @@ fn order_chain(mut certs: Vec<Certificate>) -> Vec<Certificate> {
     // The leaf is the certificate that issues no other certificate in the set.
     let leaf_idx = (0..certs.len())
         .find(|&i| {
-            !certs
-                .iter()
-                .enumerate()
-                .any(|(j, c)| j != i && c.issuer() == certs[i].subject() && c.subject() != c.issuer())
+            !certs.iter().enumerate().any(|(j, c)| {
+                j != i && c.issuer() == certs[i].subject() && c.subject() != c.issuer()
+            })
         })
         .unwrap_or(0);
     let mut ordered = vec![certs.remove(leaf_idx)];

@@ -16,7 +16,9 @@ fn websocket_protocol_mode() {
     let home = tempfile::tempdir().unwrap();
     let port = 52_000 + (std::process::id() % 1000) as u16;
     let mut child = Command::new(env!("CARGO_BIN_EXE_autofirma-desktop"))
-        .arg(format!("afirma://websocket?ports={port}&v=4&jvc=4&idsession=SMOKE1"))
+        .arg(format!(
+            "afirma://websocket?ports={port}&v=4&jvc=4&idsession=SMOKE1"
+        ))
         .env("HOME", home.path())
         .spawn()
         .unwrap();
@@ -26,7 +28,10 @@ fn websocket_protocol_mode() {
         if let (true, Ok(s)) = (ca_path.exists(), TcpStream::connect(("127.0.0.1", port))) {
             break s;
         }
-        assert!(start.elapsed() < Duration::from_secs(30), "server did not start");
+        assert!(
+            start.elapsed() < Duration::from_secs(30),
+            "server did not start"
+        );
         std::thread::sleep(Duration::from_millis(200));
     };
     let ca = std::fs::read_to_string(&ca_path).unwrap();
@@ -34,21 +39,36 @@ fn websocket_protocol_mode() {
     for c in rustls_pemfile::certs(&mut ca.as_bytes()) {
         roots.add(c.unwrap()).unwrap();
     }
-    let cfg = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .with_root_certificates(roots)
-        .with_no_client_auth();
-    let conn = rustls::ClientConnection::new(Arc::new(cfg), rustls::pki_types::ServerName::try_from("127.0.0.1").unwrap()).unwrap();
-    let (mut ws, _) = tungstenite::client(format!("wss://127.0.0.1:{port}"), rustls::StreamOwned::new(conn, tcp)).unwrap();
-    ws.send(Message::text("echo=-idsession=SMOKE1@EOF")).unwrap();
+    let cfg = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::ring::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_root_certificates(roots)
+    .with_no_client_auth();
+    let conn = rustls::ClientConnection::new(
+        Arc::new(cfg),
+        rustls::pki_types::ServerName::try_from("127.0.0.1").unwrap(),
+    )
+    .unwrap();
+    let (mut ws, _) = tungstenite::client(
+        format!("wss://127.0.0.1:{port}"),
+        rustls::StreamOwned::new(conn, tcp),
+    )
+    .unwrap();
+    ws.send(Message::text("echo=-idsession=SMOKE1@EOF"))
+        .unwrap();
     assert_eq!(ws.read().unwrap().to_text().unwrap(), "OK");
     // No NSS database in the temporary HOME: the operation fails with a keystore error.
-    ws.send(Message::text("afirma://selectcert?op=selectcert&idsession=SMOKE1")).unwrap();
+    ws.send(Message::text(
+        "afirma://selectcert?op=selectcert&idsession=SMOKE1",
+    ))
+    .unwrap();
     assert_eq!(ws.read().unwrap().to_text().unwrap(), "#wait");
     let mut r = String::from("#wait");
     for _ in 0..50 {
-        ws.send(Message::text("getresult?idsession=SMOKE1")).unwrap();
+        ws.send(Message::text("getresult?idsession=SMOKE1"))
+            .unwrap();
         r = ws.read().unwrap().to_text().unwrap().to_string();
         if r != "#wait" {
             break;
@@ -64,7 +84,10 @@ fn websocket_protocol_mode() {
         if child.try_wait().unwrap().is_some() {
             break;
         }
-        assert!(start.elapsed() < Duration::from_secs(10), "app did not exit");
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "app did not exit"
+        );
         std::thread::sleep(Duration::from_millis(100));
     }
 }

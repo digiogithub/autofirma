@@ -23,11 +23,18 @@ pub struct TriSign {
 
 impl TriSign {
     pub fn new(id: impl Into<String>) -> Self {
-        Self { id: Some(id.into()), signid: None, params: Vec::new() }
+        Self {
+            id: Some(id.into()),
+            signid: None,
+            params: Vec::new(),
+        }
     }
 
     pub fn get(&self, k: &str) -> Option<&str> {
-        self.params.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str())
+        self.params
+            .iter()
+            .find(|(n, _)| n == k)
+            .map(|(_, v)| v.as_str())
     }
 
     pub fn set(&mut self, k: &str, v: impl Into<String>) {
@@ -82,16 +89,26 @@ impl TriphaseData {
             .next()
             .filter(|&f| doc.name(f) == Some("firmas"))
             .ok_or_else(|| Error::InvalidData("No se ha encontrado el nodo 'firmas'".into()))?;
-        let mut td = TriphaseData { format: doc.attr(firmas, "format").map(str::to_string), signs: Vec::new() };
-        for f in doc.element_children(firmas).filter(|&f| doc.name(f) == Some("firma")) {
+        let mut td = TriphaseData {
+            format: doc.attr(firmas, "format").map(str::to_string),
+            signs: Vec::new(),
+        };
+        for f in doc
+            .element_children(firmas)
+            .filter(|&f| doc.name(f) == Some("firma"))
+        {
             let mut t = TriSign {
                 id: doc.attr(f, "Id").map(str::to_string),
                 signid: doc.attr(f, "signid").map(str::to_string),
                 params: Vec::new(),
             };
-            for p in doc.element_children(f).filter(|&p| doc.name(p) == Some("param")) {
+            for p in doc
+                .element_children(f)
+                .filter(|&p| doc.name(p) == Some("param"))
+            {
                 if let Some(n) = doc.attr(p, "n") {
-                    t.params.push((n.to_string(), doc.text_content(p).trim().to_string()));
+                    t.params
+                        .push((n.to_string(), doc.text_content(p).trim().to_string()));
                 }
             }
             td.signs.push(t);
@@ -105,7 +122,11 @@ impl TriphaseData {
         if let Some(s) = &t.signid {
             o.insert("signid".into(), json!(s));
         }
-        let params: Map<String, Value> = t.params.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
+        let params: Map<String, Value> = t
+            .params
+            .iter()
+            .map(|(k, v)| (k.clone(), json!(v)))
+            .collect();
         o.insert("params".into(), Value::Object(params));
         Value::Object(o)
     }
@@ -116,7 +137,10 @@ impl TriphaseData {
         if let Some(f) = &self.format {
             o.insert("format".into(), json!(f));
         }
-        o.insert("signinfo".into(), Value::Array(self.signs.iter().map(Self::sign_info_json).collect()));
+        o.insert(
+            "signinfo".into(),
+            Value::Array(self.signs.iter().map(Self::sign_info_json).collect()),
+        );
         Value::Object(o)
     }
 
@@ -127,23 +151,51 @@ impl TriphaseData {
         let mut infos: Vec<&Value> = Vec::new();
         if let Some(signs) = v.get("signs").and_then(Value::as_array) {
             for s in signs {
-                infos.extend(s.get("signinfo").and_then(Value::as_array).ok_or_else(bad)?.iter());
+                infos.extend(
+                    s.get("signinfo")
+                        .and_then(Value::as_array)
+                        .ok_or_else(bad)?
+                        .iter(),
+                );
             }
         } else {
-            infos.extend(v.get("signinfo").and_then(Value::as_array).ok_or_else(bad)?.iter());
+            infos.extend(
+                v.get("signinfo")
+                    .and_then(Value::as_array)
+                    .ok_or_else(bad)?
+                    .iter(),
+            );
         }
-        let mut td = TriphaseData { format, signs: Vec::new() };
+        let mut td = TriphaseData {
+            format,
+            signs: Vec::new(),
+        };
         for i in infos {
-            let id = i.get("id").and_then(Value::as_str).ok_or_else(bad)?.to_string();
+            let id = i
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or_else(bad)?
+                .to_string();
             let signid = i.get("signid").and_then(Value::as_str).map(str::to_string);
             let params = i
                 .get("params")
                 .and_then(Value::as_object)
                 .ok_or_else(bad)?
                 .iter()
-                .map(|(k, v)| (k.clone(), v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string())))
+                .map(|(k, v)| {
+                    (
+                        k.clone(),
+                        v.as_str()
+                            .map(str::to_string)
+                            .unwrap_or_else(|| v.to_string()),
+                    )
+                })
                 .collect();
-            td.signs.push(TriSign { id: Some(id), signid, params });
+            td.signs.push(TriSign {
+                id: Some(id),
+                signid,
+                params,
+            });
         }
         Ok(td)
     }
@@ -167,7 +219,10 @@ mod tests {
         let mut t = TriSign::new("abc");
         t.set(PRE, "MTIz");
         t.set(NEED_PRE, "true");
-        let td = TriphaseData { format: Some("CAdES".into()), signs: vec![t] };
+        let td = TriphaseData {
+            format: Some("CAdES".into()),
+            signs: vec![t],
+        };
         let xml = td.to_xml();
         assert_eq!(
             xml,

@@ -17,7 +17,11 @@ pub struct MimeInfo {
 }
 
 pub fn detect(data: &[u8]) -> MimeInfo {
-    let m = |mime_type, description, extension| MimeInfo { mime_type, description, extension };
+    let m = |mime_type, description, extension| MimeInfo {
+        mime_type,
+        description,
+        extension,
+    };
     if data.starts_with(b"%PDF-") {
         return m("application/pdf", "PDF document", "pdf");
     }
@@ -44,7 +48,10 @@ pub fn detect(data: &[u8]) -> MimeInfo {
 
 pub fn is_xml(data: &[u8]) -> bool {
     let text = skip_bom(data);
-    let start = text.iter().position(|b| !b.is_ascii_whitespace()).unwrap_or(text.len());
+    let start = text
+        .iter()
+        .position(|b| !b.is_ascii_whitespace())
+        .unwrap_or(text.len());
     let text = &text[start..];
     text.starts_with(b"<?xml") || (text.starts_with(b"<") && roxml_like_ok(text))
 }
@@ -52,7 +59,8 @@ pub fn is_xml(data: &[u8]) -> bool {
 fn roxml_like_ok(text: &[u8]) -> bool {
     // Cheap check: begins with an element and ends with '>'.
     let end = text.iter().rposition(|b| !b.is_ascii_whitespace());
-    matches!(end, Some(i) if text[i] == b'>') && text.get(1).is_some_and(|c| c.is_ascii_alphabetic())
+    matches!(end, Some(i) if text[i] == b'>')
+        && text.get(1).is_some_and(|c| c.is_ascii_alphabetic())
 }
 
 fn skip_bom(data: &[u8]) -> &[u8] {

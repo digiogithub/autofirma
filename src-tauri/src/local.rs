@@ -29,10 +29,16 @@ pub struct SignRequest {
 
 /// Output name like the original: PAdES `<stem>_signed.pdf`, others `<name>.<csig|xsig>`.
 pub fn signed_name(input: &Path, format: SignFormat) -> PathBuf {
-    let name = input.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = input
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let out = match format {
         SignFormat::Pades => {
-            let stem = name.strip_suffix(".pdf").or_else(|| name.strip_suffix(".PDF")).unwrap_or(&name);
+            let stem = name
+                .strip_suffix(".pdf")
+                .or_else(|| name.strip_suffix(".PDF"))
+                .unwrap_or(&name);
             format!("{stem}_signed.pdf")
         }
         f => format!("{name}.{}", f.signed_extension()),
@@ -54,11 +60,18 @@ pub fn pick_files(app: tauri::AppHandle) -> Vec<String> {
 
 #[tauri::command]
 pub fn pick_file(app: tauri::AppHandle) -> Option<String> {
-    app.dialog().file().blocking_pick_file().and_then(|p| p.into_path().ok()).map(|p| p.display().to_string())
+    app.dialog()
+        .file()
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.display().to_string())
 }
 
 #[tauri::command]
-pub async fn sign_files(req: SignRequest, ui: tauri::State<'_, Arc<DesktopUi>>) -> Result<Value, String> {
+pub async fn sign_files(
+    req: SignRequest,
+    ui: tauri::State<'_, Arc<DesktopUi>>,
+) -> Result<Value, String> {
     let ui = ui.inner().clone();
     tauri::async_runtime::spawn_blocking(move || sign_files_blocking(req, ui))
         .await
@@ -67,13 +80,30 @@ pub async fn sign_files(req: SignRequest, ui: tauri::State<'_, Arc<DesktopUi>>) 
 
 fn sign_files_blocking(req: SignRequest, ui: Arc<DesktopUi>) -> Result<Value, String> {
     let kind = match req.store.as_str() {
-        "pkcs12" => StoreKind::Pkcs12(req.store_path.clone().ok_or("Indique el fichero PKCS#12")?.into()),
-        "pkcs11" => StoreKind::Pkcs11(req.store_path.clone().ok_or("Indique la biblioteca PKCS#11")?.into()),
+        "pkcs12" => StoreKind::Pkcs12(
+            req.store_path
+                .clone()
+                .ok_or("Indique el fichero PKCS#12")?
+                .into(),
+        ),
+        "pkcs11" => StoreKind::Pkcs11(
+            req.store_path
+                .clone()
+                .ok_or("Indique la biblioteca PKCS#11")?
+                .into(),
+        ),
         _ => StoreKind::os_default(),
     };
-    let stores = DesktopStores { ui: ui.clone(), default: Some(kind) };
+    let stores = DesktopStores {
+        ui: ui.clone(),
+        default: Some(kind),
+    };
     let store = stores.open(None, None).map_err(|e| e.to_string())?;
-    let params: ExtraParams = req.params.as_deref().map(Properties::parse).unwrap_or_default();
+    let params: ExtraParams = req
+        .params
+        .as_deref()
+        .map(Properties::parse)
+        .unwrap_or_default();
     let filter = afirma_core::filters::CertFilter::from_params(&params);
     let entries: Vec<_> = store
         .entries()
@@ -84,7 +114,9 @@ fn sign_files_blocking(req: SignRequest, ui: Arc<DesktopUi>) -> Result<Value, St
     if entries.is_empty() {
         return Err("No hay ningun certificado valido en el almacen".into());
     }
-    let entry = ui.select_certificate(&entries, true).map_err(|e| e.to_string())?;
+    let entry = ui
+        .select_certificate(&entries, true)
+        .map_err(|e| e.to_string())?;
     let algo = SignatureAlgorithm::parse(&req.algorithm).map_err(|e| e.to_string())?;
     let mut results = Vec::new();
     for f in &req.files {
@@ -96,7 +128,8 @@ fn sign_files_blocking(req: SignRequest, ui: Arc<DesktopUi>) -> Result<Value, St
             } else {
                 SignFormat::parse(&req.format).map_err(|e| e.to_string())?
             };
-            let sig = ops::sign(format, &data, entry.key.as_ref(), algo, &params).map_err(|e| e.to_string())?;
+            let sig = ops::sign(format, &data, entry.key.as_ref(), algo, &params)
+                .map_err(|e| e.to_string())?;
             let mut out = signed_name(&path, format);
             if let Some(dir) = &req.output_dir {
                 out = Path::new(dir).join(out.file_name().unwrap());
@@ -133,8 +166,17 @@ mod tests {
 
     #[test]
     fn output_names() {
-        assert_eq!(signed_name(Path::new("/a/doc.pdf"), SignFormat::Pades), PathBuf::from("/a/doc_signed.pdf"));
-        assert_eq!(signed_name(Path::new("/a/doc.txt"), SignFormat::Cades), PathBuf::from("/a/doc.txt.csig"));
-        assert_eq!(signed_name(Path::new("/a/f.xml"), SignFormat::Xades), PathBuf::from("/a/f.xml.xsig"));
+        assert_eq!(
+            signed_name(Path::new("/a/doc.pdf"), SignFormat::Pades),
+            PathBuf::from("/a/doc_signed.pdf")
+        );
+        assert_eq!(
+            signed_name(Path::new("/a/doc.txt"), SignFormat::Cades),
+            PathBuf::from("/a/doc.txt.csig")
+        );
+        assert_eq!(
+            signed_name(Path::new("/a/f.xml"), SignFormat::Xades),
+            PathBuf::from("/a/f.xml.xsig")
+        );
     }
 }

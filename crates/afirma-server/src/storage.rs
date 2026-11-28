@@ -28,7 +28,9 @@ fn purge(shared: &Shared) {
     if shared.cfg.debug {
         return;
     }
-    let Ok(rd) = std::fs::read_dir(&shared.cfg.storage_dir) else { return };
+    let Ok(rd) = std::fs::read_dir(&shared.cfg.storage_dir) else {
+        return;
+    };
     let now = SystemTime::now();
     for e in rd.flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
@@ -36,7 +38,11 @@ fn purge(shared: &Shared) {
             continue;
         }
         if let Ok(m) = e.metadata() {
-            if m.modified().ok().and_then(|t| now.duration_since(t).ok()).is_some_and(|age| age > shared.cfg.storage_exp) {
+            if m.modified()
+                .ok()
+                .and_then(|t| now.duration_since(t).ok())
+                .is_some_and(|age| age > shared.cfg.storage_exp)
+            {
                 let _ = std::fs::remove_file(e.path());
             }
         }
@@ -44,13 +50,18 @@ fn purge(shared: &Shared) {
 }
 
 fn path(shared: &Shared, id: &str) -> std::path::PathBuf {
-    shared.cfg.storage_dir.join(format!("{}{id}", crate::STORAGE_PREFIX))
+    shared
+        .cfg
+        .storage_dir
+        .join(format!("{}{id}", crate::STORAGE_PREFIX))
 }
 
 /// Returns (body, append newline).
 pub fn store(shared: &Shared, params: HashMap<String, String>, is_get: bool) -> (String, bool) {
     let get = |k: &str| params.get(k).map(String::as_str).filter(|v| !v.is_empty());
-    let Some(op) = get("op") else { return (err("ERR-00"), true) };
+    let Some(op) = get("op") else {
+        return (err("ERR-00"), true);
+    };
     if is_get && op == "check" {
         return ("OK".into(), true);
     }
@@ -60,15 +71,24 @@ pub fn store(shared: &Shared, params: HashMap<String, String>, is_get: bool) -> 
     if !op.eq_ignore_ascii_case("put") {
         return (err("ERR-01"), true);
     }
-    let Some(id) = get("id") else { return (err("ERR-05"), true) };
+    let Some(id) = get("id") else {
+        return (err("ERR-05"), true);
+    };
     if !valid_id(id) {
         return (err("ERR-06"), true);
     }
     let content = match get("dat") {
         None => err("ERR-02"),
         Some(d) => {
-            let d = if is_get { d.to_string() } else { forms::url_decode(d) };
-            if !shared.cfg.debug && shared.cfg.storage_max_size > 0 && d.len() > shared.cfg.storage_max_size {
+            let d = if is_get {
+                d.to_string()
+            } else {
+                forms::url_decode(d)
+            };
+            if !shared.cfg.debug
+                && shared.cfg.storage_max_size > 0
+                && d.len() > shared.cfg.storage_max_size
+            {
                 err("ERR-07")
             } else {
                 d
@@ -85,7 +105,9 @@ pub fn store(shared: &Shared, params: HashMap<String, String>, is_get: bool) -> 
 
 pub fn retrieve(shared: &Shared, params: HashMap<String, String>) -> (String, bool) {
     let get = |k: &str| params.get(k).map(String::as_str).filter(|v| !v.is_empty());
-    let Some(op) = get("op") else { return (err("ERR-00"), true) };
+    let Some(op) = get("op") else {
+        return (err("ERR-00"), true);
+    };
     if op == "check" {
         return ("OK".into(), true);
     }
@@ -95,7 +117,9 @@ pub fn retrieve(shared: &Shared, params: HashMap<String, String>) -> (String, bo
     if !op.eq_ignore_ascii_case("get") {
         return (err("ERR-01"), true);
     }
-    let Some(id) = get("id") else { return (err("ERR-05"), true) };
+    let Some(id) = get("id") else {
+        return (err("ERR-05"), true);
+    };
     if !valid_id(id) {
         return (err("ERR-06"), true);
     }
@@ -104,7 +128,10 @@ pub fn retrieve(shared: &Shared, params: HashMap<String, String>) -> (String, bo
         .ok()
         .filter(|m| m.is_file())
         .and_then(|m| m.modified().ok())
-        .map(|t| !shared.cfg.debug && SystemTime::now().duration_since(t).unwrap_or_default() > shared.cfg.storage_exp);
+        .map(|t| {
+            !shared.cfg.debug
+                && SystemTime::now().duration_since(t).unwrap_or_default() > shared.cfg.storage_exp
+        });
     match expired {
         None => (err("ERR-06"), true),
         Some(true) => {

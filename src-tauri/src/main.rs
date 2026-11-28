@@ -56,7 +56,10 @@ fn run(protocol_url: Option<String>) {
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
-            let desktop_ui = Arc::new(ui::DesktopUi { app: handle.clone(), dialogs: dialogs.clone() });
+            let desktop_ui = Arc::new(ui::DesktopUi {
+                app: handle.clone(),
+                dialogs: dialogs.clone(),
+            });
             app.manage(desktop_ui.clone());
             match protocol_url {
                 None => {
@@ -66,7 +69,10 @@ fn run(protocol_url: Option<String>) {
                         .build()?;
                 }
                 Some(url) => {
-                    let stores = Arc::new(stores::DesktopStores { ui: desktop_ui.clone(), default: None });
+                    let stores = Arc::new(stores::DesktopStores {
+                        ui: desktop_ui.clone(),
+                        default: None,
+                    });
                     let dispatcher = Arc::new(Dispatcher::new(desktop_ui, stores));
                     std::thread::spawn(move || {
                         protocol_mode(&url, dispatcher);

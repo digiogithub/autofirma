@@ -1,19 +1,33 @@
 //! Uses a temporary NSS database (never the user's ~/.pki/nssdb).
-use afirma_core::{DigestAlgorithm, SignerKey};
+use afirma_core::DigestAlgorithm;
 use afirma_keystore::{pkcs11, KeyStore};
 use std::process::Command;
 
 #[test]
 fn nss_database_signs() {
-    let Some(softokn) = pkcs11::find_softokn() else { return };
+    let Some(softokn) = pkcs11::find_softokn() else {
+        return;
+    };
     if Command::new("certutil").arg("-H").output().is_err() {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
     let db = format!("sql:{}", dir.path().display());
-    assert!(Command::new("certutil").args(["-N", "-d", &db, "--empty-password"]).status().unwrap().success());
-    let p12 = concat!(env!("CARGO_MANIFEST_DIR"), "/../afirma-signers/tests/data/user.p12");
-    assert!(Command::new("pk12util").args(["-i", p12, "-d", &db, "-W", "1234", "-K", ""]).output().unwrap().status.success());
+    assert!(Command::new("certutil")
+        .args(["-N", "-d", &db, "--empty-password"])
+        .status()
+        .unwrap()
+        .success());
+    let p12 = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../afirma-signers/tests/data/user.p12"
+    );
+    assert!(Command::new("pk12util")
+        .args(["-i", p12, "-d", &db, "-W", "1234", "-K", ""])
+        .output()
+        .unwrap()
+        .status
+        .success());
     let store = pkcs11::Pkcs11Store::open_nss(&softokn, dir.path(), None).unwrap();
     let entries = store.entries().unwrap();
     assert_eq!(entries.len(), 1, "{entries:?}");

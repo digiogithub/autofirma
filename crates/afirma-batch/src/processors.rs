@@ -26,7 +26,10 @@ impl CryptoOp {
 }
 
 pub fn signature_id(params: &ExtraParams) -> String {
-    params.get("SignatureId").map(str::to_string).unwrap_or_else(|| uuid::Uuid::new_v4().to_string())
+    params
+        .get("SignatureId")
+        .map(str::to_string)
+        .unwrap_or_else(|| uuid::Uuid::new_v4().to_string())
 }
 
 fn now() -> time::OffsetDateTime {
@@ -34,13 +37,19 @@ fn now() -> time::OffsetDateTime {
 }
 
 fn pk1(t: &TriSign) -> Result<Vec<u8>> {
-    b64::decode(t.get(PK1).ok_or_else(|| Error::InvalidData("No se ha recibido la firma PKCS#1 (PK1)".into()))?)
-        .map_err(|e| Error::InvalidData(e.to_string()))
+    b64::decode(
+        t.get(PK1)
+            .ok_or_else(|| Error::InvalidData("No se ha recibido la firma PKCS#1 (PK1)".into()))?,
+    )
+    .map_err(|e| Error::InvalidData(e.to_string()))
 }
 
 fn pre_bytes(t: &TriSign) -> Result<Vec<u8>> {
-    b64::decode(t.get(PRE).ok_or_else(|| Error::InvalidData("No se ha recibido la prefirma (PRE)".into()))?)
-        .map_err(|e| Error::InvalidData(e.to_string()))
+    b64::decode(
+        t.get(PRE)
+            .ok_or_else(|| Error::InvalidData("No se ha recibido la prefirma (PRE)".into()))?,
+    )
+    .map_err(|e| Error::InvalidData(e.to_string()))
 }
 
 fn target(params: &ExtraParams) -> CounterSignTarget {
@@ -56,7 +65,10 @@ pub fn pre(
     params: &ExtraParams,
 ) -> Result<TriphaseData> {
     let id = signature_id(params);
-    let mut td = TriphaseData { format: Some(format.name().to_string()), signs: Vec::new() };
+    let mut td = TriphaseData {
+        format: Some(format.name().to_string()),
+        signs: Vec::new(),
+    };
     let one = |pre: &[u8], need_data: bool| {
         let mut t = TriSign::new(id.clone());
         t.set(PRE, b64::encode(pre));
@@ -69,7 +81,8 @@ pub fn pre(
     match (format, op) {
         (SignFormat::Cades, CryptoOp::Sign) => {
             let p = cades::presign_sign(doc, chain, algo, params, now())?;
-            let implicit = cades::CadesConfig::from_params(params, algo.digest, Some(doc))?.implicit;
+            let implicit =
+                cades::CadesConfig::from_params(params, algo.digest, Some(doc))?.implicit;
             td.signs.push(one(&p.signed_attributes, implicit));
         }
         (SignFormat::Cades, CryptoOp::Cosign) => {
@@ -77,7 +90,11 @@ pub fn pre(
             td.signs.push(one(&p.signed_attributes, true));
         }
         (SignFormat::Cades, CryptoOp::Countersign) => {
-            for (i, p) in cades::presign_countersign(doc, target(params), chain, algo, params, now())?.iter().enumerate() {
+            for (i, p) in
+                cades::presign_countersign(doc, target(params), chain, algo, params, now())?
+                    .iter()
+                    .enumerate()
+            {
                 let mut t = one(&p.signed_attributes, true);
                 t.signid = Some(format!("{id}-{i}"));
                 td.signs.push(t);
@@ -92,11 +109,19 @@ pub fn pre(
         }
         (SignFormat::Xades | SignFormat::FacturaE, _) => {
             let p = match (format, op) {
-                (SignFormat::FacturaE, CryptoOp::Sign) => facturae::presign(doc, chain, algo, params, now())?,
-                (SignFormat::FacturaE, _) => return Err(Error::UnsupportedOperation("FacturaE solo admite firma".into())),
+                (SignFormat::FacturaE, CryptoOp::Sign) => {
+                    facturae::presign(doc, chain, algo, params, now())?
+                }
+                (SignFormat::FacturaE, _) => {
+                    return Err(Error::UnsupportedOperation(
+                        "FacturaE solo admite firma".into(),
+                    ))
+                }
                 (_, CryptoOp::Sign) => xades::presign_sign(doc, chain, algo, params, now())?,
                 (_, CryptoOp::Cosign) => xades::presign_cosign(doc, chain, algo, params, now())?,
-                (_, CryptoOp::Countersign) => xades::presign_countersign(doc, target(params), chain, algo, params, now())?,
+                (_, CryptoOp::Countersign) => {
+                    xades::presign_countersign(doc, target(params), chain, algo, params, now())?
+                }
             };
             for (i, si) in p.signed_infos.iter().enumerate() {
                 let mut t = TriSign::new(id.clone());
@@ -116,7 +141,13 @@ pub fn pre(
         (SignFormat::Pkcs1, CryptoOp::Sign) => {
             td.signs.push(one(doc, false));
         }
-        (f, o) => return Err(Error::UnsupportedOperation(format!("{} {:?} en trifasica", f.name(), o))),
+        (f, o) => {
+            return Err(Error::UnsupportedOperation(format!(
+                "{} {:?} en trifasica",
+                f.name(),
+                o
+            )))
+        }
     }
     Ok(td)
 }
@@ -130,21 +161,35 @@ pub fn post(
     params: &ExtraParams,
     session: &TriphaseData,
 ) -> Result<Vec<u8>> {
-    let first = session.signs.first().ok_or_else(|| Error::InvalidData("No se han recibido firmas en la sesion".into()))?;
+    let first = session
+        .signs
+        .first()
+        .ok_or_else(|| Error::InvalidData("No se han recibido firmas en la sesion".into()))?;
     match (format, op) {
         (SignFormat::Cades, CryptoOp::Sign) => {
-            let pre = cades::PreSignItem { signed_attributes: pre_bytes(first)? };
+            let pre = cades::PreSignItem {
+                signed_attributes: pre_bytes(first)?,
+            };
             cades::postsign_sign(doc, chain, algo, params, &pre, &pk1(first)?)
         }
         (SignFormat::Cades, CryptoOp::Cosign) => {
-            let pre = cades::PreSignItem { signed_attributes: pre_bytes(first)? };
+            let pre = cades::PreSignItem {
+                signed_attributes: pre_bytes(first)?,
+            };
             cades::postsign_cosign(doc, chain, algo, params, &pre, &pk1(first)?)
         }
         (SignFormat::Cades, CryptoOp::Countersign) => {
             let signed = session
                 .signs
                 .iter()
-                .map(|t| Ok((cades::PreSignItem { signed_attributes: pre_bytes(t)? }, pk1(t)?)))
+                .map(|t| {
+                    Ok((
+                        cades::PreSignItem {
+                            signed_attributes: pre_bytes(t)?,
+                        },
+                        pk1(t)?,
+                    ))
+                })
                 .collect::<Result<Vec<_>>>()?;
             cades::postsign_countersign(doc, target(params), chain, algo, params, &signed)
         }
@@ -153,13 +198,22 @@ pub fn post(
                 .get("TIME")
                 .and_then(|t| t.parse().ok())
                 .ok_or_else(|| Error::InvalidData("Falta TIME en la sesion PAdES".into()))?;
-            let file_id = b64::decode(first.get("PID").unwrap_or("")).map_err(|e| Error::InvalidData(e.to_string()))?;
-            let pre = pades::PadesPreSign { signed_attributes: pre_bytes(first)?, time_ms, file_id };
+            let file_id = b64::decode(first.get("PID").unwrap_or(""))
+                .map_err(|e| Error::InvalidData(e.to_string()))?;
+            let pre = pades::PadesPreSign {
+                signed_attributes: pre_bytes(first)?,
+                time_ms,
+                file_id,
+            };
             pades::postsign(doc, chain, algo, params, &pre, &pk1(first)?)
         }
         (SignFormat::Xades | SignFormat::FacturaE, _) => {
-            let base = b64::decode(first.get("BASE").ok_or_else(|| Error::InvalidData("Falta BASE en la sesion XAdES".into()))?)
-                .map_err(|e| Error::InvalidData(e.to_string()))?;
+            let base = b64::decode(
+                first
+                    .get("BASE")
+                    .ok_or_else(|| Error::InvalidData("Falta BASE en la sesion XAdES".into()))?,
+            )
+            .map_err(|e| Error::InvalidData(e.to_string()))?;
             let pre = xades::XadesPreSign {
                 base: String::from_utf8(base).map_err(|e| Error::InvalidData(e.to_string()))?,
                 encoding: first.get("ENCODING").map(str::to_string),
@@ -169,7 +223,11 @@ pub fn post(
             xades::postsign(&pre, &pk1s)
         }
         (SignFormat::Pkcs1, CryptoOp::Sign) => pk1(first),
-        (f, o) => Err(Error::UnsupportedOperation(format!("{} {:?} en trifasica", f.name(), o))),
+        (f, o) => Err(Error::UnsupportedOperation(format!(
+            "{} {:?} en trifasica",
+            f.name(),
+            o
+        ))),
     }
 }
 
@@ -177,7 +235,8 @@ pub fn post(
 /// PRE (UTF-8) || key (UTF-8) || DER of the signing certificate.
 pub fn hmac(key: &str, pre_b64: &str, cert: &Certificate) -> String {
     use hmac::{KeyInit, Mac};
-    let mut mac = hmac::Hmac::<sha2::Sha256>::new_from_slice(key.as_bytes()).expect("any key length");
+    let mut mac =
+        hmac::Hmac::<sha2::Sha256>::new_from_slice(key.as_bytes()).expect("any key length");
     mac.update(pre_b64.as_bytes());
     mac.update(key.as_bytes());
     mac.update(cert.der());
@@ -197,7 +256,9 @@ pub fn check_hmac(td: &TriphaseData, key: &str, cert: &Certificate) -> Result<()
     for t in &td.signs {
         if let Some(pre) = t.get(PRE) {
             if t.get(crate::triphase::HMAC) != Some(hmac(key, pre, cert).as_str()) {
-                return Err(Error::InvalidSignature("Error de integridad en la firma".into()));
+                return Err(Error::InvalidSignature(
+                    "Error de integridad en la firma".into(),
+                ));
             }
         }
     }

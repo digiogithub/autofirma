@@ -17,18 +17,26 @@ pub fn app_dir(home: &Path) -> PathBuf {
 }
 
 pub fn home() -> PathBuf {
-    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
 }
 
 /// NSS databases to trust the CA in: shared DB (Chrome/Chromium) and Firefox profiles.
 pub fn nss_databases(home: &Path) -> Vec<(PathBuf, &'static str)> {
     let mut v = Vec::new();
-    for d in [home.join(".pki/nssdb"), home.join("snap/chromium/current/.pki/nssdb")] {
+    for d in [
+        home.join(".pki/nssdb"),
+        home.join("snap/chromium/current/.pki/nssdb"),
+    ] {
         if d.join("cert9.db").exists() {
             v.push((d, "TCP,TCP,TCP"));
         }
     }
-    for base in [home.join(".mozilla/firefox"), home.join("snap/firefox/common/.mozilla/firefox")] {
+    for base in [
+        home.join(".mozilla/firefox"),
+        home.join("snap/firefox/common/.mozilla/firefox"),
+    ] {
         if let Ok(rd) = std::fs::read_dir(base) {
             for e in rd.flatten() {
                 if e.path().join("cert9.db").exists() {
@@ -55,14 +63,24 @@ pub fn install(home: &Path, exe: &Path) -> Report {
     let ca = Identity::ca_path(&dir);
     for (db, trust) in nss_databases(home) {
         let db_arg = format!("sql:{}", db.display());
-        let _ = Command::new("certutil").args(["-D", "-d", &db_arg, "-n", CERT_NICK]).output();
+        let _ = Command::new("certutil")
+            .args(["-D", "-d", &db_arg, "-n", CERT_NICK])
+            .output();
         let r = Command::new("certutil")
-            .args(["-A", "-d", &db_arg, "-n", CERT_NICK, "-t", trust, "-a", "-i"])
+            .args([
+                "-A", "-d", &db_arg, "-n", CERT_NICK, "-t", trust, "-a", "-i",
+            ])
             .arg(&ca)
             .output();
         match r {
-            Ok(o) if o.status.success() => lines.push(format!("CA de confianza en {}", db.display())),
-            Ok(o) => lines.push(format!("ERROR en {}: {}", db.display(), String::from_utf8_lossy(&o.stderr).trim())),
+            Ok(o) if o.status.success() => {
+                lines.push(format!("CA de confianza en {}", db.display()))
+            }
+            Ok(o) => lines.push(format!(
+                "ERROR en {}: {}",
+                db.display(),
+                String::from_utf8_lossy(&o.stderr).trim()
+            )),
             Err(e) => lines.push(format!("ERROR certutil no disponible: {e}")),
         }
         if trust == "C,," {
@@ -87,8 +105,17 @@ pub fn install(home: &Path, exe: &Path) -> Report {
         );
         match std::fs::write(&desktop, content) {
             Ok(()) => {
-                let _ = Command::new("xdg-mime").args(["default", "autofirma-desktop.desktop", "x-scheme-handler/afirma"]).output();
-                lines.push(format!("Manejador afirma:// registrado ({})", desktop.display()));
+                let _ = Command::new("xdg-mime")
+                    .args([
+                        "default",
+                        "autofirma-desktop.desktop",
+                        "x-scheme-handler/afirma",
+                    ])
+                    .output();
+                lines.push(format!(
+                    "Manejador afirma:// registrado ({})",
+                    desktop.display()
+                ));
             }
             Err(e) => lines.push(format!("ERROR registrando afirma://: {e}")),
         }
@@ -100,7 +127,9 @@ pub fn uninstall(home: &Path) -> Report {
     let mut lines = Vec::new();
     for (db, _) in nss_databases(home) {
         let db_arg = format!("sql:{}", db.display());
-        let _ = Command::new("certutil").args(["-D", "-d", &db_arg, "-n", CERT_NICK]).output();
+        let _ = Command::new("certutil")
+            .args(["-D", "-d", &db_arg, "-n", CERT_NICK])
+            .output();
         lines.push(format!("CA retirada de {}", db.display()));
     }
     let desktop = home.join(".local/share/applications/autofirma-desktop.desktop");
@@ -123,11 +152,31 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let db = home.path().join(".pki/nssdb");
         std::fs::create_dir_all(&db).unwrap();
-        assert!(Command::new("certutil").args(["-N", "-d", &format!("sql:{}", db.display()), "--empty-password"]).status().unwrap().success());
+        assert!(Command::new("certutil")
+            .args([
+                "-N",
+                "-d",
+                &format!("sql:{}", db.display()),
+                "--empty-password"
+            ])
+            .status()
+            .unwrap()
+            .success());
         let r = install(home.path(), Path::new("/usr/bin/autofirma-desktop"));
-        assert!(r.lines.iter().all(|l| !l.starts_with("ERROR certutil") && !l.contains("generando")), "{:?}", r.lines);
-        let out = Command::new("certutil").args(["-L", "-d", &format!("sql:{}", db.display())]).output().unwrap();
+        assert!(
+            r.lines
+                .iter()
+                .all(|l| !l.starts_with("ERROR certutil") && !l.contains("generando")),
+            "{:?}",
+            r.lines
+        );
+        let out = Command::new("certutil")
+            .args(["-L", "-d", &format!("sql:{}", db.display())])
+            .output()
+            .unwrap();
         assert!(String::from_utf8_lossy(&out.stdout).contains(CERT_NICK));
-        assert!(app_dir(home.path()).join(afirma_protocol::tls::CA_FILE).exists());
+        assert!(app_dir(home.path())
+            .join(afirma_protocol::tls::CA_FILE)
+            .exists());
     }
 }

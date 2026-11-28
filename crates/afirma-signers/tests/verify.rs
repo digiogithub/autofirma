@@ -1,7 +1,11 @@
 use afirma_signers::verify::verify;
 
 fn golden(name: &str) -> Vec<u8> {
-    std::fs::read(format!("{}/tests/data/golden/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+    std::fs::read(format!(
+        "{}/tests/data/golden/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap()
 }
 
 #[test]
@@ -23,8 +27,18 @@ fn tampering_is_detected() {
     assert!(!verify(&c, None).unwrap().is_valid());
     // XAdES: change signed data and signed properties.
     let x = String::from_utf8(golden("xades-detached-xml.xsig")).unwrap();
-    assert!(!verify(x.replace(">hola<", ">HOLA<").as_bytes(), None).unwrap().is_valid());
-    assert!(!verify(x.replace("SigningTime>2", "SigningTime>1").as_bytes(), None).unwrap().is_valid());
+    assert!(!verify(x.replace(">hola<", ">HOLA<").as_bytes(), None)
+        .unwrap()
+        .is_valid());
+    assert!(
+        !verify(x.replace("SigningTime>2", "SigningTime>1").as_bytes(), None)
+            .unwrap()
+            .is_valid()
+    );
     let e = String::from_utf8(golden("xades-enveloped.xsig")).unwrap();
-    assert!(!verify(e.replace("<a>hola</a>", "<a>adios</a>").as_bytes(), None).unwrap().is_valid());
+    assert!(
+        !verify(e.replace("<a>hola</a>", "<a>adios</a>").as_bytes(), None)
+            .unwrap()
+            .is_valid()
+    );
 }

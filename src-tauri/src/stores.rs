@@ -14,7 +14,11 @@ pub struct DesktopStores {
 }
 
 impl KeyStoreProvider for DesktopStores {
-    fn open(&self, name: Option<&str>, lib: Option<&str>) -> Result<Box<dyn KeyStore>, ProtocolError> {
+    fn open(
+        &self,
+        name: Option<&str>,
+        lib: Option<&str>,
+    ) -> Result<Box<dyn KeyStore>, ProtocolError> {
         let kind = match name {
             Some(n) => StoreKind::parse(Some(n), lib).map_err(|e| errors::from_core(&e))?,
             None => self.default.clone().unwrap_or_else(StoreKind::os_default),

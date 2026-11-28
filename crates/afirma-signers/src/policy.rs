@@ -31,7 +31,9 @@ pub const AGE_QUALIFIER: &str = "https://sede.administracion.gob.es/politica_de_
 /// Expands `expPolicy=FirmaAGE|FirmaAGE18` into explicit policy parameters
 /// (`ExtraParamsProcessor.expandProperties`). Explicit parameters already present are kept.
 pub fn expand_policy(params: &mut ExtraParams, format: PolicyFormat) {
-    let Some(exp) = params.remove("expPolicy") else { return };
+    let Some(exp) = params.remove("expPolicy") else {
+        return;
+    };
     let (oid, hash) = match exp.trim() {
         "FirmaAGE" => (AGE_19_OID, AGE_19_HASH),
         "FirmaAGE18" if format == PolicyFormat::Xades => (AGE_18_OID, AGE_18_HASH_XADES),

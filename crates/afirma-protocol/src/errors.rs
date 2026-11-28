@@ -35,7 +35,11 @@ fn tables() -> &'static Tables {
                 saf_messages.insert(k, v.replace("\\n", "\n"));
             }
         }
-        Tables { codes, saf_by_key, saf_messages }
+        Tables {
+            codes,
+            saf_by_key,
+            saf_messages,
+        }
     })
 }
 
@@ -117,12 +121,19 @@ impl ProtocolError {
     }
 
     pub fn with_detail(key: &'static str, detail: impl Into<String>) -> Self {
-        Self { key, detail: Some(detail.into()) }
+        Self {
+            key,
+            detail: Some(detail.into()),
+        }
     }
 
     /// Six-digit code and description from the catalogue.
     pub fn code(&self) -> (&'static str, &'static str) {
-        tables().codes.get(self.key).copied().unwrap_or(("200000", "Error desconocido"))
+        tables()
+            .codes
+            .get(self.key)
+            .copied()
+            .unwrap_or(("200000", "Error desconocido"))
     }
 
     pub fn is_cancel(&self) -> bool {
@@ -133,7 +144,11 @@ impl ProtocolError {
     pub fn wire(&self, version: ProtocolVersion) -> String {
         if version.supports(ProtocolVersion::V4_1) {
             let (code, desc) = self.code();
-            let prefix = if self.is_cancel() { "err-11:=" } else { "err-00:=" };
+            let prefix = if self.is_cancel() {
+                "err-11:="
+            } else {
+                "err-00:="
+            };
             format!("{prefix}AF{code} - {desc}")
         } else {
             let t = tables();
@@ -141,7 +156,13 @@ impl ProtocolError {
             if saf == "CANCEL" {
                 return "CANCEL".to_string();
             }
-            format!("{saf}: {}", t.saf_messages.get(saf).map(String::as_str).unwrap_or("Error desconocido"))
+            format!(
+                "{saf}: {}",
+                t.saf_messages
+                    .get(saf)
+                    .map(String::as_str)
+                    .unwrap_or("Error desconocido")
+            )
         }
     }
 }
@@ -190,33 +211,84 @@ mod tests {
     fn wire_formats() {
         let v41 = ProtocolVersion::parse("4").with_jvc(4);
         let v3 = ProtocolVersion::parse("3");
-        assert_eq!(ProtocolError::new(CANCELLED).wire(v41), "err-11:=AF500001 - Operacion cancelada por el usuario");
+        assert_eq!(
+            ProtocolError::new(CANCELLED).wire(v41),
+            "err-11:=AF500001 - Operacion cancelada por el usuario"
+        );
         assert_eq!(ProtocolError::new(CANCELLED).wire(v3), "CANCEL");
         assert_eq!(
             ProtocolError::new(INVALID_SESSION_ID).wire(v41),
             "err-00:=AF620010 - El identificador de sesion del websocket es incorrecto"
         );
-        assert_eq!(ProtocolError::new(UNSUPPORTED_FORMAT).wire(v3), "SAF_06: Formato de firma no soportado");
+        assert_eq!(
+            ProtocolError::new(UNSUPPORTED_FORMAT).wire(v3),
+            "SAF_06: Formato de firma no soportado"
+        );
         // The original maps UNKNOWN_SIGNING_ERROR twice; the later entry (SAF_03) wins.
-        assert_eq!(ProtocolError::new(SIGNING_ERROR).wire(v3), "SAF_03: Error en los parámetros de entrada");
+        assert_eq!(
+            ProtocolError::new(SIGNING_ERROR).wire(v3),
+            "SAF_03: Error en los parámetros de entrada"
+        );
     }
 
     #[test]
     fn all_keys_exist() {
-        for k in [CANCELLED, LOADING_DATA, UNSUPPORTED_SCHEME, UNSUPPORTED_OPERATION, UNSUPPORTED_PROTOCOL_VERSION,
-            MINIMUM_VERSION, DATA_NOT_FOUND, FORMAT_NOT_FOUND, ALGORITHM_NOT_FOUND, UNSUPPORTED_ALGORITHM,
-            UNSUPPORTED_FORMAT, INVALID_SESSION_ID_TO_SIGN, STORAGE_URL_NOT_FOUND, INVALID_STORAGE_URL,
-            LOCAL_STORAGE_URL, RETRIEVE_URL_NOT_FOUND, INVALID_RETRIEVE_URL, LOCAL_RETRIEVE_URL,
-            RETRIEVE_URL_LOCAL_FILE, UNSUPPORTED_CIPHER_KEY, PRESIGN_BATCH_URL_NOT_FOUND,
-            POSTSIGN_BATCH_URL_NOT_FOUND, INVALID_PRESIGN_BATCH_URL, INVALID_POSTSIGN_BATCH_URL,
-            LOCAL_PRESIGN_BATCH_URL, LOCAL_POSTSIGN_BATCH_URL, DATA_TO_SAVE_NOT_FOUND,
-            FILENAME_TO_SAVE_NOT_FOUND, KEYSTORE_ERROR, LOCKED_KEYSTORE, NO_CERTS_SIGNING, NO_CERTS_SELECTING,
-            NO_CERTS_BATCH, SIGNING_ERROR, SENDING_RESULT, ENCRYPTING_SIGNATURE, DECRYPTING_PARAMS,
-            RECEIVING_SIGN_DATA, UNKNOWN_SIGNATURE, PDF_NEEDED, PDF_CERTIFIED, PDF_PASSWORD, XML_NEEDED,
-            FACTURAE_NEEDED, FACTURAE_SIGNED, INVALID_FORMAT_FILE, INVALID_SIGNATURE, CANT_SAVE_FILE,
-            CANT_LOAD_FILE, INVALID_SESSION_ID, EXTERNAL_REQUEST, BATCH_PRESIGN_COMMUNICATION,
-            INTERNAL_JSON_BATCH, INTERNAL_LOCAL_BATCH]
-        {
+        for k in [
+            CANCELLED,
+            LOADING_DATA,
+            UNSUPPORTED_SCHEME,
+            UNSUPPORTED_OPERATION,
+            UNSUPPORTED_PROTOCOL_VERSION,
+            MINIMUM_VERSION,
+            DATA_NOT_FOUND,
+            FORMAT_NOT_FOUND,
+            ALGORITHM_NOT_FOUND,
+            UNSUPPORTED_ALGORITHM,
+            UNSUPPORTED_FORMAT,
+            INVALID_SESSION_ID_TO_SIGN,
+            STORAGE_URL_NOT_FOUND,
+            INVALID_STORAGE_URL,
+            LOCAL_STORAGE_URL,
+            RETRIEVE_URL_NOT_FOUND,
+            INVALID_RETRIEVE_URL,
+            LOCAL_RETRIEVE_URL,
+            RETRIEVE_URL_LOCAL_FILE,
+            UNSUPPORTED_CIPHER_KEY,
+            PRESIGN_BATCH_URL_NOT_FOUND,
+            POSTSIGN_BATCH_URL_NOT_FOUND,
+            INVALID_PRESIGN_BATCH_URL,
+            INVALID_POSTSIGN_BATCH_URL,
+            LOCAL_PRESIGN_BATCH_URL,
+            LOCAL_POSTSIGN_BATCH_URL,
+            DATA_TO_SAVE_NOT_FOUND,
+            FILENAME_TO_SAVE_NOT_FOUND,
+            KEYSTORE_ERROR,
+            LOCKED_KEYSTORE,
+            NO_CERTS_SIGNING,
+            NO_CERTS_SELECTING,
+            NO_CERTS_BATCH,
+            SIGNING_ERROR,
+            SENDING_RESULT,
+            ENCRYPTING_SIGNATURE,
+            DECRYPTING_PARAMS,
+            RECEIVING_SIGN_DATA,
+            UNKNOWN_SIGNATURE,
+            PDF_NEEDED,
+            PDF_CERTIFIED,
+            PDF_PASSWORD,
+            XML_NEEDED,
+            FACTURAE_NEEDED,
+            FACTURAE_SIGNED,
+            INVALID_FORMAT_FILE,
+            INVALID_SIGNATURE,
+            CANT_SAVE_FILE,
+            CANT_LOAD_FILE,
+            INVALID_SESSION_ID,
+            EXTERNAL_REQUEST,
+            BATCH_PRESIGN_COMMUNICATION,
+            INTERNAL_JSON_BATCH,
+            INTERNAL_LOCAL_BATCH,
+        ] {
             assert!(tables().codes.contains_key(k), "missing {k}");
         }
     }

@@ -42,9 +42,15 @@ fn send(ws: &mut Ws, msg: &str) -> String {
 fn start(jvc: u32) -> (u16, String, std::thread::JoinHandle<()>) {
     let dir = tempfile::tempdir().unwrap();
     let id = Identity::load_or_create(dir.path()).unwrap();
-    let mut cfg = WsConfig::from_launch_url(&format!("afirma://websocket?ports=0&v=4&jvc={jvc}&idsession=SESSION123")).unwrap();
+    let mut cfg = WsConfig::from_launch_url(&format!(
+        "afirma://websocket?ports=0&v=4&jvc={jvc}&idsession=SESSION123"
+    ))
+    .unwrap();
     cfg.first_message_timeout = Some(Duration::from_secs(20));
-    let d = Arc::new(Dispatcher::new(Arc::new(TestUi::default()), Arc::new(TestStores)));
+    let d = Arc::new(Dispatcher::new(
+        Arc::new(TestUi::default()),
+        Arc::new(TestStores),
+    ));
     let server = WsServer::bind(cfg, id.server_config().unwrap(), d).unwrap();
     let port = server.port();
     let h = std::thread::spawn(move || server.run().unwrap());
@@ -65,7 +71,10 @@ fn autoscript_like_async_sign() {
     let mut ws = connect(port, &ca);
     assert_eq!(send(&mut ws, "echo=-idsession=SESSION123@EOF"), "OK");
     let data = b"datos a firmar desde la web";
-    assert_eq!(send(&mut ws, &sign_url(data, "mode=implicit\nheadless=true")), "#wait");
+    assert_eq!(
+        send(&mut ws, &sign_url(data, "mode=implicit\nheadless=true")),
+        "#wait"
+    );
     let mut result = String::new();
     for _ in 0..100 {
         result = send(&mut ws, "getresult?idsession=SESSION123");
@@ -80,14 +89,19 @@ fn autoscript_like_async_sign() {
     let sig = b64::decode(parts[1]).unwrap();
     afirma_core::Certificate::from_der(&cert).unwrap();
     let report = afirma_signers::verify::verify_cades(&sig, None).unwrap();
-    assert!(report.iter().all(|s| s.validity == afirma_signers::verify::Validity::Valid));
+    assert!(report
+        .iter()
+        .all(|s| s.validity == afirma_signers::verify::Validity::Valid));
     // Wrong session id.
     assert_eq!(
         send(&mut ws, "echo=-idsession=OTHER@EOF"),
         "err-00:=AF620010 - El identificador de sesion del websocket es incorrecto"
     );
     // Errors use the AF format with protocol 4.1.
-    let bad = send(&mut ws, "afirma://sign?op=sign&idsession=SESSION123&algorithm=SHA512withRSA&dat=aGVsbG8=");
+    let bad = send(
+        &mut ws,
+        "afirma://sign?op=sign&idsession=SESSION123&algorithm=SHA512withRSA&dat=aGVsbG8=",
+    );
     assert_eq!(bad, "#wait");
     let mut r = String::new();
     for _ in 0..50 {
@@ -109,7 +123,10 @@ fn sync_mode_and_selectcert() {
     let mut ws = connect(port, &ca);
     assert_eq!(send(&mut ws, "echo=-idsession=SESSION123@EOF"), "OK");
     let props = b64::encode_url(Properties::parse("headless=true").store().as_bytes());
-    let r = send(&mut ws, &format!("afirma://selectcert?op=selectcert&idsession=SESSION123&properties={props}"));
+    let r = send(
+        &mut ws,
+        &format!("afirma://selectcert?op=selectcert&idsession=SESSION123&properties={props}"),
+    );
     afirma_core::Certificate::from_der(&b64::decode(&r).unwrap()).unwrap();
     ws.close(None).unwrap();
     let _ = ws.read();

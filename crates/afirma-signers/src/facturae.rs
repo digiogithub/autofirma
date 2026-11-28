@@ -27,12 +27,23 @@ const ALLOWED: &[&str] = &[
     "SignatureId",
 ];
 
-const ROLES: &[&str] = &["emisor", "receptor", "tercero", "supplier", "customer", "third party"];
+const ROLES: &[&str] = &[
+    "emisor",
+    "receptor",
+    "tercero",
+    "supplier",
+    "customer",
+    "third party",
+];
 
 /// `true` when the XML is a FacturaE invoice (root `Facturae` with FileHeader/Parties/Invoices).
 pub fn is_invoice(data: &[u8]) -> bool {
-    let Ok(doc) = Document::parse(data) else { return false };
-    let Some((_, local)) = doc.expanded_name(doc.root) else { return false };
+    let Ok(doc) = Document::parse(data) else {
+        return false;
+    };
+    let Some((_, local)) = doc.expanded_name(doc.root) else {
+        return false;
+    };
     if local != "Facturae" {
         return false;
     }
@@ -40,7 +51,9 @@ pub fn is_invoice(data: &[u8]) -> bool {
         .element_children(doc.root)
         .filter_map(|c| doc.expanded_name(c).map(|(_, l)| l))
         .collect();
-    ["FileHeader", "Parties", "Invoices"].iter().all(|n| names.iter().any(|x| x == n))
+    ["FileHeader", "Parties", "Invoices"]
+        .iter()
+        .all(|n| names.iter().any(|x| x == n))
 }
 
 pub fn is_signed_invoice(data: &[u8]) -> bool {
@@ -64,9 +77,14 @@ fn facturae_params(params: &ExtraParams) -> Result<ExtraParams> {
             p.set("policyIdentifierHashAlgorithm", "SHA1");
         }
     }
-    let role = p.get_trimmed("signerClaimedRoles").unwrap_or("emisor").to_string();
+    let role = p
+        .get_trimmed("signerClaimedRoles")
+        .unwrap_or("emisor")
+        .to_string();
     if !ROLES.iter().any(|r| r.eq_ignore_ascii_case(&role)) {
-        return Err(Error::InvalidParameter(format!("Rol de firmante no valido para FacturaE: {role}")));
+        return Err(Error::InvalidParameter(format!(
+            "Rol de firmante no valido para FacturaE: {role}"
+        )));
     }
     p.set("signerClaimedRoles", role);
     Ok(p)
@@ -74,7 +92,9 @@ fn facturae_params(params: &ExtraParams) -> Result<ExtraParams> {
 
 fn check(data: &[u8]) -> Result<()> {
     if !is_invoice(data) {
-        return Err(Error::InvalidData("Los datos no son una factura electronica".into()));
+        return Err(Error::InvalidData(
+            "Los datos no son una factura electronica".into(),
+        ));
     }
     if xades::is_xades(data) {
         return Err(Error::InvalidData("La factura ya esta firmada".into()));
@@ -93,7 +113,12 @@ pub fn presign(
     xades::presign_sign(data, chain, algo, &facturae_params(params)?, time)
 }
 
-pub fn sign(data: &[u8], key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
+pub fn sign(
+    data: &[u8],
+    key: &dyn SignerKey,
+    algo: SignatureAlgorithm,
+    params: &ExtraParams,
+) -> Result<Vec<u8>> {
     check(data)?;
     xades::sign(data, key, algo, &facturae_params(params)?)
 }
