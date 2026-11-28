@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Autofirma",
+  "productName": "autofirma-desktop",
   "version": "0.2.0",
   "identifier": "es.digio.autofirma",
   "build": {
@@ -24,8 +24,17 @@
     ],
     "linux": {
       "deb": {
-        "desktopTemplate": "linux/autofirma-desktop.desktop"
+        "desktopTemplate": "linux/autofirma-desktop.desktop",
+        "depends": [
+          "libnss3",
+          "libnss3-tools",
+          "xdg-utils"
+        ]
       }
-    }
+    },
+    "shortDescription": "AutoFirma-compatible electronic signature client",
+    "category": "Productivity",
+    "publisher": "Digio",
+    "license": "EUPL-1.2"
   }
 }
