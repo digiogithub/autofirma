@@ -494,3 +494,54 @@ pub fn countersign(
         .collect::<Result<_>>()?;
     postsign_countersign(signature, target, chain, algo, params, &signed)
 }
+
+// ---------------------------------------------------------------------------------------------
+// Building blocks for formats embedding CAdES (PAdES)
+// ---------------------------------------------------------------------------------------------
+
+/// Signed attributes for a CMS embedded in a PDF: no signingTime (the time is in /M) and no
+/// contentHints, like `PAdESTriPhaseSigner.preSign`.
+pub fn embedded_signed_attributes(
+    cert: &Certificate,
+    digest: DigestAlgorithm,
+    message_digest: &[u8],
+    params: &ExtraParams,
+) -> Result<Vec<u8>> {
+    let cfg = CadesConfig::from_params(params, digest, None)?;
+    attributes::signed_attributes(
+        cert,
+        digest,
+        message_digest,
+        &cfg,
+        None,
+        SignerKind::Data,
+        now(),
+        false,
+        false,
+    )
+}
+
+/// Assembles a detached SignedData from signed attributes and their PKCS#1 signature.
+pub fn assemble_detached(
+    chain: &[Certificate],
+    algo: SignatureAlgorithm,
+    signed_attributes: &[u8],
+    pkcs1: &[u8],
+    params: &ExtraParams,
+) -> Result<Vec<u8>> {
+    let only = params.get_bool_or("includeOnlySignningCertificate", false);
+    let si = build_signer_info(&chain[0], algo.digest, signed_attributes, pkcs1, signature_alg_id(algo, false))?;
+    let mut digest_algorithms = SetOfVec::new();
+    digest_algorithms.insert(alg(algo.digest.oid()))?;
+    let mut signer_infos = SetOfVec::new();
+    signer_infos.insert(si)?;
+    let sd = SignedData {
+        version: CmsVersion::V1,
+        digest_algorithms,
+        encap_content_info: EncapsulatedContentInfo { econtent_type: oids::ID_DATA, econtent: None },
+        certificates: Some(certificate_set(chain, only)?),
+        crls: None,
+        signer_infos: SignerInfos(signer_infos),
+    };
+    encode_content_info(&sd)
+}

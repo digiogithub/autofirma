@@ -3,6 +3,7 @@
 pub(crate) mod asn1;
 pub mod cades;
 pub mod format;
+pub mod pades;
 
 pub use format::SignFormat;
 pub mod policy;

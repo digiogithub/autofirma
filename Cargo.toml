@@ -29,3 +29,4 @@ p12-keystore = { version = "0.4", features = ["pbes1"] }
 time = { version = "0.3", features = ["formatting", "macros"] }
 uuid = { version = "1", features = ["v4"] }
 tempfile = "3"
+lopdf = { version = "0.47", default-features = false }

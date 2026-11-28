@@ -1,6 +1,6 @@
 //! Format names and dispatch, like `AOSignerFactory`.
 
-use crate::{cades, CounterSignTarget};
+use crate::{cades, pades, CounterSignTarget};
 use afirma_core::{mime, Error, ExtraParams, Result, SignatureAlgorithm, SignerKey};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -92,6 +92,9 @@ impl SignFormat {
         if cades::is_cades(data) {
             return Some(Self::Cades);
         }
+        if pades::is_signed_pdf(data) {
+            return Some(Self::Pades);
+        }
         None
     }
 }
@@ -108,6 +111,7 @@ fn unsupported(f: SignFormat) -> Error {
 pub fn sign(format: SignFormat, data: &[u8], key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
     match format {
         SignFormat::Cades => cades::sign(data, key, algo, params),
+        SignFormat::Pades => pades::sign(data, key, algo, params),
         other => Err(unsupported(other)),
     }
 }
@@ -115,6 +119,7 @@ pub fn sign(format: SignFormat, data: &[u8], key: &dyn SignerKey, algo: Signatur
 pub fn cosign(format: SignFormat, signature: &[u8], data: Option<&[u8]>, key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
     match format {
         SignFormat::Cades => cades::cosign(signature, data, key, algo, params),
+        SignFormat::Pades => pades::cosign(signature, key, algo, params),
         other => Err(unsupported(other)),
     }
 }
