@@ -1,7 +1,9 @@
 //! Keystores: PKCS#12 files now; PKCS#11 and OS stores are added behind the same API.
 
+pub mod pkcs11;
 pub mod pkcs12;
 pub mod software;
+pub mod system;
 
 use afirma_core::{Certificate, Result, SignerKey};
 use std::sync::Arc;

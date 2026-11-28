@@ -4,6 +4,7 @@ pub mod algorithm;
 pub mod b64;
 pub mod cert;
 pub mod error;
+pub mod filters;
 pub mod key;
 pub mod mime;
 pub mod oids;

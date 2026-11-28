@@ -1,0 +1,308 @@
+ConfiguratorErrorCode.Internal.IMPORTING_PREFERENCES_ERROR	230300	Error desconocido importando las preferencias
+ConfiguratorErrorCode.Internal.CANT_READ_PREFERENCES_FILE	230301	No se pudo leer el fichero de preferencias
+ConfiguratorErrorCode.Internal.INVALID_XML_PREFERENCES_FILE	230302	El fichero de preferencia no es un XML
+ConfiguratorErrorCode.Internal.INVALID_FORMAT_PREFERENCES_FILE	230303	El fichero de preferencias no tiene un formato valido
+ConfiguratorErrorCode.Functional.INVALID_CERTIFICATE_SIGNER	522001	El certificado firmante del fichero de configuracion no es valido
+ConfiguratorErrorCode.Functional.INVALID_PREFERENCES_FILE_SIGNATURE	522002	La firma del fichero de configuracion no es valida
+ConfiguratorErrorCode.Functional.INVALID_PREFERENCES_FILE_SIGNER	522003	El certificado firmante del fichero de configuracion no esta autorizado
+ConfiguratorErrorCode.Functional.UNSIGNED_PREFERENCES_FILE	522004	No se permite la importacion de ficheros de preferencias sin firmar
+BatchServiceErrorCode.Internal.INTERNAL_JSON_BATCH_ERROR	200410	Error interno al procesar un lote de firmas JSON
+TriServiceErrorCode.Request.CRYPTO_OPERATION_NOT_FOUND	600115	No se ha recibido el identificador de operacion criptografica para la operacion de firma
+TriServiceErrorCode.Request.UNSUPPORTED_CRYPTO_OPERATION	600116	El identificador de operacion criptografica no es valido
+KeyStoreErrorCode.Hardware.SMARTCARD_LOCKED	102025	La tarjeta inteligente esta bloqueada
+KeyStoreErrorCode.Internal.LOADING_KEYSTORE_INTERNAL_ERROR	201101	Error generico al cargar el almacen de certificados
+KeyStoreErrorCode.Internal.LOADING_PRIVATE_KEY_ERROR	201103	Error al cargar la clave del certificado
+KeyStoreErrorCode.Internal.LOADING_CERTIFICATE_ERROR	201106	Error al cargar el certificado suelto o en PKCS#7
+KeyStoreErrorCode.Internal.LOADING_WINDOWS_KEYSTORE_ERROR	201107	Error al cargar el almacen de certificados de Windows
+KeyStoreErrorCode.Internal.LOADING_MOZILLA_KEYSTORE_ERROR	201108	Error al cargar el almacen de certificados de Mozilla
+KeyStoreErrorCode.Internal.LOADING_APPLE_KEYSTORE_ERROR	201109	Error al cargar el almacen de certificados Apple KeyRing
+KeyStoreErrorCode.Internal.LOADING_PKCS12_KEYSTORE_ERROR	201110	Error al cargar el almacen de certificados PKCS#12
+KeyStoreErrorCode.Internal.LOADING_JAVA_KEYSTORE_ERROR	201111	Error al cargar el almacen de certificados JKS
+KeyStoreErrorCode.Internal.LOADING_PUBLIC_WINDOWS_KEYSTORE_ERROR	201112	Error al cargar el almacen de certificados de claves publicas de Windows
+KeyStoreErrorCode.Internal.LOADING_PKCS11_KEYSTORE_ERROR	201113	Error al cargar el almacen de certificados a traves del PKCS#11
+KeyStoreErrorCode.Internal.LOADING_JMULTICARD_KEYSTORE_ERROR	201114	Error al cargar el almacen de certificados con JMulticard
+KeyStoreErrorCode.Internal.LOADING_FILE_CERTSTORE_ERROR	201115	Error al cargar un certificado desde fichero
+KeyStoreErrorCode.Internal.UNDEFINED_DEFAULT_KEYSTORE	201116	No hay definido un almacen de claves por defecto para este sistema operativo
+KeyStoreErrorCode.ThirdParty.SUN_MSCAPI_PROVIDER_NOT_FOUND	300003	No se ha encontrado el proveedor MSCAPI de Sun
+KeyStoreErrorCode.ThirdParty.AFIRMA_MSCAPI_ADDRESBOOK_PROVIDER_NOT_FOUND	300004	No se ha encontrado el proveedor MSCAPI del Cliente @firma
+KeyStoreErrorCode.ThirdParty.AFIRMA_SINGLE_CERT_PROVIDER_NOT_FOUND	300005	No se ha encontrado el proveedor SingleCert del Cliente @firma
+KeyStoreErrorCode.Request.UNSUPPORTED_KEYSTORE	600011	El almacen de claves solicitado no es compatible con el entorno de ejecucion
+BinaryErrorCode.Internal.UNKWNON_BINARY_SIGNING_ERROR	211001	Error desconocido en la generacion de la firma binaria
+BinaryErrorCode.Internal.INTERNAL_BINARY_SIGNING_ERROR	211002	Error interno en la generacion de la firma binaria
+BinaryErrorCode.Internal.GENERATING_TIMESTAMP_ERROR	211003	Error generando sello de tiempo binario
+BinaryErrorCode.ThirdParty.BOUNCYCASTLE_VERSION_NOT_SUPPORTED	300001	Se ha encontrado una version de Spongycastle no soportada
+BinaryErrorCode.Functional.SIGNATURE_DOESNT_CONTAIN_DATA	510001	La firma no contiene los datos firmados necesarios para la operacion
+BatchErrorCode.ThirdParty.JSON_BATCH_PRESIGN_ERROR	300601	El servicio de prefirma de lotes JSON devolvio un error
+BatchErrorCode.ThirdParty.JSON_BATCH_POSTSIGN_ERROR	300602	El servicio de postfirma de lotes JSON devolvio un error
+BatchErrorCode.ThirdParty.XML_BATCH_PRESIGN_ERROR	300701	El servicio de prefirma de lotes XML devolvio un error
+BatchErrorCode.ThirdParty.XML_BATCH_POSTSIGN_ERROR	300702	El servicio de postfirma de lotes XML devolvio un error
+BatchErrorCode.Communication.JSON_BATCH_PRESIGN_CONNECTION_ERROR	401500	Error de conexion con el servidor trifasico al hacer la prefirma Batch JSON
+BatchErrorCode.Communication.JSON_BATCH_PRESIGN_COMMUNICATION_ERROR	401501	Error de comunicacion con el servidor trifasico al hacer la prefirma Batch JSON
+BatchErrorCode.Communication.JSON_BATCH_PRESIGN_TIMEOUT	401502	Se excedio el tiempo maximo de espera en la llamada a la prefirma de lote JSON del servidor trifasico
+BatchErrorCode.Communication.JSON_BATCH_POSTSIGN_CONNECTION_ERROR	401600	Error de conexion con el servidor trifasico al hacer la posfirma Batch JSON
+BatchErrorCode.Communication.JSON_BATCH_POSTSIGN_COMMUNICATION_ERROR	401601	Error de comunicacion con el servidor trifasico al hacer la posfirma Batch JSON
+BatchErrorCode.Communication.JSON_BATCH_POSTSIGN_TIMEOUT	401602	Se excedio el tiempo maximo de espera en la llamada a la postfirma de lote JSON del servidor trifasico
+BatchErrorCode.Communication.XML_BATCH_PRESIGN_CONNECTION_ERROR	401700	Error de conexion con el servidor trifasico al hacer la prefirma Batch XML
+BatchErrorCode.Communication.XML_BATCH_PRESIGN_COMMUNICATION_ERROR	401701	Error de comunicacion con el servidor trifasico al hacer la prefirma Batch XML
+BatchErrorCode.Communication.XML_BATCH_PRESIGN_TIMEOUT	401702	Se excedio el tiempo maximo de espera en la llamada a la prefirma de lote XML del servidor trifasico
+BatchErrorCode.Communication.XML_BATCH_POSTSIGN_CONNECTION_ERROR	401800	Error de conexion con el servidor trifasico al hacer la posfirma Batch XML
+BatchErrorCode.Communication.XML_BATCH_POSTSIGN_COMMUNICATION_ERROR	401801	Error de comunicacion con el servidor trifasico al hacer la posfirma Batch XML
+BatchErrorCode.Communication.XML_BATCH_POSTSIGN_TIMEOUT	401802	Se excedio el tiempo maximo de espera en la llamada a la postfirma de lote XML del servidor trifasico
+BatchErrorCode.Request.INVALID_PARAMS_TO_PRESIGN_JSON_BATCH	600417	El servicio de prefirma de lote JSON informo de un error en los parametros enviados
+BatchErrorCode.Request.INVALID_PARAMS_TO_POSTSIGN_JSON_BATCH	600418	El servicio de postfirma de lote JSON informo de un error en los parametros enviados
+BatchErrorCode.Request.MALFORMED_JSON_BATCH	600419	El lote no es un JSON valido o esta mal formado
+BatchErrorCode.Request.INVALID_PARAMS_TO_PRESIGN_XML_BATCH	600501	El servicio de prefirma de lote XML informo de un error en los parametros enviados
+BatchErrorCode.Request.INVALID_PARAMS_TO_POSTSIGN_XML_BATCH	600502	El servicio de postfirma de lote XML informo de un error en los parametros enviados
+BatchErrorCode.Request.MALFORMED_XML_BATCH	600503	El lote no es un XML valido o esta mal formado
+TriphaseErrorCode.Request.MALFORMED_PRESIGN	600114	La prefirma recibida esta mal formada
+MassiveErrorCode.Functional.INDIR_NOT_FOUND	506001	El directorio de entrada no existe
+MassiveErrorCode.Functional.ACCESS_TO_DIR_IS_NOT_ALLOWED	506002	No se tiene acceso al directorio indicado
+MassiveErrorCode.Request.DECODING_HASH_ERROR	600601	Se ha proporcionado un hash no valido para la firma explicita
+XAdESErrorCode.Request.REFERENCE_HASH_NOT_FOUND	610201	No se ha indicado la huella digital de una referencia a los datos firmados
+XAdESErrorCode.Request.INVALID_REFERENCE_HASH	610202	Error al decodificar el hash de los datos referenciados
+XAdESErrorCode.Request.MANIFEST_REFERENCES_NOT_FOUND	610203	No se han proporcionado referencias para el manifest de firma
+XAdESErrorCode.Request.INVALID_DATA_REFERENCE_URI	610204	La URI a los datos firmados no es valida
+XAdESErrorCode.Functional.FACTURAE_ALREADY_SIGNED	510008	La factura ya tiene una firma electronica y no admite firmas adicionales
+XAdESErrorCode.Functional.FACTURAE_NEEDED	510009	La firma requiere que los datos sean FacturaE
+SimpleErrorCode.Internal.CANT_LOAD_HELP	200004	No se ha podido cargar correctamente la ayuda
+SimpleErrorCode.Internal.NOT_VALID_PLUGIN	200005	Plugin no valido
+SimpleErrorCode.Internal.ENCRIPTING_SIGNATURE	200100	Error al cifrar la firma para enviarla al servidor intermedio
+SimpleErrorCode.Internal.ENCRIPTING_SIGNING_CERT	200101	Error al cifrar el certificado de firma para enviarlo al servidor intermedio
+SimpleErrorCode.Internal.ENCRIPTING_SIGNATURE_EXTRA_DATA	200116	Error al cifrar la informacion extra de firma para enviarla al servidor intermedio
+SimpleErrorCode.Internal.POSTPROCESING_SIGNATURE	200117	Error en el postproceso de la firma
+SimpleErrorCode.Internal.UNKNOWN_SIGNING_BY_SOCKETS_ERROR	200118	Error desconocido durante la operacion de firma usando la comunicacion por sockets
+SimpleErrorCode.Internal.LOAD_FILE_TO_VIEW	200119	Error al cargar el fichero local para visualizar la firma
+SimpleErrorCode.Internal.ENCRIPTING_SELECTED_CERT	200200	Error al cifrar el certificado seleccionado para enviarlo al servidor intermedio
+SimpleErrorCode.Internal.UNKNOWN_SELECTING_CERT_ERROR	200201	Error desconocido durante la operacion de seleccion de certificado
+SimpleErrorCode.Internal.CANT_SAVE_FILE	200301	No se ha podido guardar el fichero en disco
+SimpleErrorCode.Internal.UNKNOWN_SAVING_DATA_ERROR	200305	Error general durante la operacion de guardado de datos
+SimpleErrorCode.Internal.ENCRIPTING_BATCH_RESULT	200400	Error al cifrar la informacion de las firmas del lote para enviarla al servidor intermedio
+SimpleErrorCode.Internal.ENCRIPTING_BATCH_SIGNING_CERT	200401	Error al cifrar el certificado de firma para enviarlo al servidor intermedio
+SimpleErrorCode.Internal.INTERNAL_JSON_BATCH_ERROR	200410	Error interno al procesar un lote de firmas JSON
+SimpleErrorCode.Internal.INTERNAL_XML_BATCH_ERROR	200411	Error interno al procesar un lote de firmas XML
+SimpleErrorCode.Internal.INTERNAL_LOCAL_BATCH_ERROR	200412	Error interno realizando la firma batch local
+SimpleErrorCode.Internal.UNKNOWN_BATCH_ERROR	200413	Error desconocido al procesar un lote de firmas
+SimpleErrorCode.Internal.UNKNOWN_LOADING_DATA_ERROR	200600	Error general durante la operacion de carga de fichero
+SimpleErrorCode.Internal.CANT_LOAD_FILE	200601	Error al cargar el fichero local
+SimpleErrorCode.Internal.NEEDS_UPDATED_VERSION	200701	Se necesita actualizar la aplicacion
+SimpleErrorCode.Internal.NO_DETECTED_PROXIES	200702	No se han detectado proxies en el sisema
+SimpleErrorCode.Internal.ERROR_LOAD_TRUSTED_CERT	200800	Error al cargar el certificado de confianza
+SimpleErrorCode.Internal.TRUSTSTORE_INCORRECT_INSTALLATION	200801	El almacen de confianza de Autofirma no se encuentra instalado correctamente
+SimpleErrorCode.Internal.SOCKET_INITIALIZING_ERROR	220001	No se pudo abrir el socket de comunicacion
+SimpleErrorCode.Internal.DECRYPTING_PARAMS_ERROR	220002	Error desencriptando los datos del servidor
+SimpleErrorCode.Internal.ERROR_RECIVED_FROM_CLIENT	220003	El servicio cliente ya notifico un error durante la peticion
+SimpleErrorCode.Internal.ENCRYPTING_PARAMS_ERROR	220004	Error encriptando los datos del servidor
+SimpleErrorCode.Internal.LOADING_SSL_KEYSTORE_ERROR	220008	No se ha podido cargar el almacen de claves SSL
+SimpleErrorCode.Internal.GENERIC_LANGUAGE_IMPORT_ERROR	230100	Error importando el idioma
+SimpleErrorCode.Internal.CANT_READ_FILE	230101	No se ha podido leer correctamente el archivo ZIP
+SimpleErrorCode.Internal.CANT_CREATE_DIRECTORY	230102	Se ha producido un error al crear el directorio del idioma
+SimpleErrorCode.Communication.PROXY_CONNECTION	400002	Conexion incorrecta con proxy
+SimpleErrorCode.Communication.RECIVING_DATA_OF_SIGN_OPERATION	401100	Error en la descarga de la operacion de firma
+SimpleErrorCode.Communication.RECIVING_DATA_OF_CERT_OPERATION	401101	Error en la descarga de la operacion de seleccion de certificado
+SimpleErrorCode.Communication.RECIVING_DATA_OF_BATCH_OPERATION	401102	Error en la descarga de la operacion de lote
+SimpleErrorCode.Communication.RECIVING_DATA_OF_SAVE_OPERATION	401103	Error en la descarga de la operacion de guardado de datos
+SimpleErrorCode.Communication.RECIVING_DATA_OF_LOAD_OPERATION	401104	Error en la descarga de la operacion de carga de datos
+SimpleErrorCode.Communication.RECIVING_DATA_OF_SIGN_AND_SAVE_OPERATION	401105	Error en la descarga de la operacion de firma y guardado
+SimpleErrorCode.Communication.RECIVING_DATA_OF_SIGN_TIMEOUT	401106	Se excedio el tiempo maximo del servicio de recuperacion de datos del servidor intermedio con los datos de firma
+SimpleErrorCode.Communication.RECIVING_DATA_OF_CERT_TIMEOUT	401107	Se excedio el tiempo maximo del servicio de recuperacion de datos del servidor intermedio con los datos de seleccion de certificados
+SimpleErrorCode.Communication.RECIVING_DATA_OF_BATCH_TIMEOUT	401108	Se excedio el tiempo maximo del servicio de recuperacion de datos del servidor intermedio con los datos de firma de lote
+SimpleErrorCode.Communication.RECIVING_DATA_OF_SAVE_TIMEOUT	401109	Se excedio el tiempo maximo del servicio de recuperacion de datos del servidor intermedio con los datos de guardado
+SimpleErrorCode.Communication.RECIVING_DATA_OF_LOAD_TIMEOUT	401110	Se excedio el tiempo maximo del servicio de recuperacion de datos del servidor intermedio con los datos de carga de datos
+SimpleErrorCode.Communication.RECIVING_DATA_OF_SIGN_AND_SAVE_TIMEOUT	401111	Se excedio el tiempo maximo del servicio de recuperacion de datos del servidor intermedio con los datos de firma y guardado
+SimpleErrorCode.Communication.SENDING_RESULT_OPERATION	401200	Error en el envio del resultado de la operacion
+SimpleErrorCode.Communication.SENDING_RESULT_TIMEOUT	401201	Se excedio el tiempo maximo de espera en la llamada al servicio de guardado del servidor intermedio
+SimpleErrorCode.Communication.EXTERNAL_REQUEST	420001	Se ha realizado la peticion desde un puerto externo
+SimpleErrorCode.Communication.SENDING_RESULT_OPERATION_BY_SOCKET	420501	Error en el envio del resultado de la operacion por socket
+SimpleErrorCode.Communication.READING_FROM_SOCKET	420502	No se pudieron leer los datos del socket
+SimpleErrorCode.Functional.MINIMUM_VERSION_NON_SATISTIED	500005	La web solicito una version posterior de Autofirma
+SimpleErrorCode.Functional.SIGNER_REQUIREMENT_NOT_SUPPORTED	500006	El firmador hizo una peticion de datos no soportada
+SimpleErrorCode.Functional.VALIDATOR_REQUIREMENT_NOT_SUPPORTED	500007	El validador hizo una peticion de datos no soportada
+SimpleErrorCode.Functional.NO_CERTS_FOUND_SIGNING	501001	No se han encontrado certificados para realizar la seleccion
+SimpleErrorCode.Functional.CANT_IDENTIFY_SIGNATURE_FORMAT	501009	No se ha podido identificar un formato de firma para los datos
+SimpleErrorCode.Functional.VISIBLE_SIGNATURE_IS_MANDATORY	501010	La operacion marco como obligatoria la firma visible PDF
+SimpleErrorCode.Functional.NO_CERTS_FOUND_SELECTING_CERT	502001	No se han encontrado certificados para realizar la seleccion
+SimpleErrorCode.Functional.NO_CERTS_FOUND_SIGNING_BATCH	504001	No se han encontrado certificados para realizar la firma del lote
+SimpleErrorCode.Functional.POLICY_DEFAULT_ERROR	521000	Ha ocurrido un error configurando la politica
+SimpleErrorCode.Functional.INVALID_POLICY_IDENTIFIER	521001	El identificador de politica no puede ser nulo ni vacio
+SimpleErrorCode.Functional.INVALID_POLICY_IDENTIFIER_URI	521002	El identificador debe ser una URI valida
+SimpleErrorCode.Functional.MISSING_DIGEST_ALGORITHM	521003	Si se indica la huella digital es obligatorio indicar tambien el algoritmo
+SimpleErrorCode.Functional.UNREACHABLE_POLICY_IDENTIFIER_URI	521004	Si no se especifica la huella digital, el identificador debe ser una URI accesible
+SimpleErrorCode.Functional.INVALID_POLICY_IDENTIFIER_HASH_BASE64	521005	La huella digital debe estar en formato Base64
+SimpleErrorCode.Functional.INVALID_POLICY_QUALIFIER_URI	521006	El calificador debe ser una URI valida
+SimpleErrorCode.Functional.INVALID_POLICY_IDENTIFIER_OID	521007	El identificador debe tener un formato OID valido
+SimpleErrorCode.Functional.EMPTY_POLICY_HASH	521008	La huella digital no puede ser nula ni vacia
+SimpleErrorCode.Functional.INVALID_POLICY_QUALIFIER_URL	521009	El calificador debe ser una URL valida
+SimpleErrorCode.Functional.INVALID_PROXY_CONFIG	521010	La configuracion de proxy no es valida
+SimpleErrorCode.Functional.INVALID_PLUGIN_FILE	530007	El plugin no es valido para ser importado
+SimpleErrorCode.Functional.PLUGIN_FILE_NOT_FOUND	530009	No se ha encontrado el fichero del plugin
+SimpleErrorCode.Request.UNSUPPORTED_OPERATION	600002	La operacion no esta soportada
+SimpleErrorCode.Request.INVALID_FORMAT_SIGNATURE_PARAM	600121	Alguna de las propiedades de firma es incorrecta
+SimpleErrorCode.Request.INVALID_FORMAT_SIGN_BATCH_PARAM	600420	Alguna de las propiedades de firma del lote es incorrecta
+SimpleErrorCode.Request.UNSUPPORTED_REQUEST_SCHEME	620009	El esquema de la URL de invocacion no esta soportado
+SimpleErrorCode.Request.INVALID_SESSION_ID	620010	El identificador de sesion del websocket es incorrecto
+SimpleErrorCode.Request.UNSUPPORTED_PROTOCOL_VERSION	620011	Version de protocolo de comunicacion con el navegador no soportada
+SimpleErrorCode.Request.REQUEST_URI_NOT_FOUND	620012	No se ha proporcionado la URI de invocacion
+SimpleErrorCode.Request.PORTS_NOT_FOUND	620013	No se han proporciona los puertos de conexion
+SimpleErrorCode.Request.MALFORMED_REQUEST_TO_SOCKET	620016	Los parametros recibidos en el socket no son correctos
+ErrorCode.Internal.LIBRARY_NOT_FOUND	200002	No se encuentran dependencias necesarias para la ejecucion de la operacion
+ErrorCode.Internal.LOADING_DATA_ERROR	200003	Error durante la carga de datos
+ErrorCode.Internal.ERROR_IMPORT_LANGUAGE	200006	Error al importar idioma
+ErrorCode.Internal.LOADING_LOCAL_FILE_ERROR	200102	 Error al cargar el fichero local para realizar la firma
+ErrorCode.Internal.SIGNING_KEY_AUTHENTICATION_ERROR	200108	No se pudo acceder a la clave de firma
+ErrorCode.Internal.INVALID_SIGNATURE_ALGORITHM	200109	Algoritmo de firma no soportado
+ErrorCode.Internal.INVALID_SIGNING_KEY	200110	La clave de firma no es valida o no es compatible con el algoritmo seleccionado
+ErrorCode.Internal.SIGNING_PKCS1_ERROR	200111	Error al generar la firma PKCS#1
+ErrorCode.Internal.INVALID_PKCS1_VALUE	200112	La firma no se ha generado con el certificado seleccionado
+ErrorCode.Internal.VERIFING_PKCS1_ERROR	200113	No se pudo verificar la firma generada
+ErrorCode.Internal.ENCODING_SIGNING_CERTIFICATE	200114	Error codificando el certificado de firma
+ErrorCode.Internal.UNKNOWN_SIGNING_ERROR	200115	Error desconocido durante la operacion de firma
+ErrorCode.Internal.UNSUPPORTED_HASH_ALGORITHM	200118	No se soporta un algoritmo de hash establecido internamente
+ErrorCode.Internal.BUILDING_ASIC_CONTAINER_ERROR	214001	Error al construir el contenedor ASiC de la nueva firma
+ErrorCode.ThirdParty.INVALID_OPERATION_XML	300202	 La respuesta del servidor intermedio al descargar la informacion no es un XML valido
+ErrorCode.ThirdParty.PRESIGN_HTTP_ERROR	300400	El servicio de prefirma devolvio un error HTTP
+ErrorCode.ThirdParty.MALFORMED_PRESIGN_RESPONSE	300401	La respuesta del servidor trifasico al hacer la prefirma no es valida
+ErrorCode.ThirdParty.PRESIGNS_NOT_FOUND	300402	No se han obtenido prefirmas del servicio de prefirma
+ErrorCode.ThirdParty.POSTSIGN_HTTP_ERROR	300404	El servicio de postfirma devolvio un error HTTP
+ErrorCode.ThirdParty.POSTSIGN_ERROR	300405	La respuesta del servidor trifasico al hacer la postfirma no es valida
+ErrorCode.ThirdParty.MALFORMED_POSTSIGN_RESPONSE	300407	El servidor trifasico devolvio una respuesta con texto OK pero no llega el formato correcto
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_1	300409	ERR-1 en la prefirma: No se ha indicado la operacion a realizar
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_2	300410	ERR-2 en la prefirma: No se ha indicado el identificador del documento
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_3	300411	ERR-3 en la prefirma: No se ha indicado el algoritmo de firma
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_4	300412	ERR-4 en la prefirma: No se ha indicado el formato de firma
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_5	300413	ERR-5 en la prefirma: No se ha indicado el certificado de usuario
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_6	300414	ERR-6 en la prefirma: El formato de los parametros adicionales suministrados es erroneo
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_7	300415	ERR-7 en la prefirma: El certificado de usuario no esta en formato X.509
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_8	300416	ERR-8 en la prefirma: Formato de firma no soportado
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_9	300417	ERR-9 en la prefirma: Error realizando la prefirma
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_10	300418	ERR-10 en la prefirma: Error al almacenar el documento
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_11	300419	ERR-11 en la prefirma: Operacion desconocida
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_12	300420	ERR-12 en la prefirma: Error realizando la postfirma
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_13	300421	ERR-13 en la prefirma: No se indicado una sub-operacion valida a realizar (firma, cofirma,...)
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_14	300422	ERR-14 en la prefirma: Error al recuperar el documento
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_15	300423	ERR-15 en la prefirma: El formato de los datos de sesion suministrados es erroneo
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_16	300424	ERR-16 en la prefirma: Error al generar el codigo de verificacion de las firmas
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_17	300425	ERR-17 en la prefirma: Error al comprobar el codigo de verificacion de las firmas
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_18	300426	ERR-18 en la prefirma: Error de integridad en la firma
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_19	300427	ERR-19 en la prefirma: El formato de los datos de operacion suministrados es erroneo
+ErrorCode.ThirdParty.TRI_SERVER_PRESIGN_ERROR_20	300428	ERR-20 en la prefirma: Algoritmo de firma no soportado
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_1	300430	ERR-1 en la postfirma: No se ha indicado la operacion a realizar
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_2	300431	ERR-2 en la postfirma: No se ha indicado el identificador del documento
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_3	300432	ERR-3 en la postfirma: No se ha indicado el algoritmo de firma
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_4	300433	ERR-4 en la postfirma: No se ha indicado el formato de firma
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_5	300434	ERR-5 en la postfirma: No se ha indicado el certificado de usuario
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_6	300435	ERR-6 en la postfirma: El formato de los parametros adicionales suministrados es erroneo
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_7	300436	ERR-7 en la postfirma: El certificado de usuario no esta en formato X.509
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_8	300437	ERR-8 en la postfirma: Formato de firma no soportado
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_9	300438	ERR-9 en la postfirma: Error realizando la prefirma
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_10	300439	ERR-10 en la postfirma: Error al almacenar el documento
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_11	300440	ERR-11 en la postfirma: Operacion desconocida
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_12	300441	ERR-12 en la postfirma: Error realizando la postfirma
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_13	300442	ERR-13 en la postfirma: No se indicado una sub-operacion valida a realizar (firma, cofirma,...)
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_14	300443	ERR-14 en la postfirma: Error al recuperar el documento
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_15	300444	ERR-15 en la postfirma: El formato de los datos de sesion suministrados es erroneo
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_16	300445	ERR-16 en la postfirma: Error al generar el codigo de verificacion de las firmas
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_17	300446	ERR-17 en la postfirma: Error al comprobar el codigo de verificacion de las firmas
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_18	300447	ERR-18 en la postfirma: Error de integridad en la firma
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_19	300448	ERR-19 en la postfirma: El formato de los datos de operacion suministrados es erroneo
+ErrorCode.ThirdParty.TRI_SERVER_POSTSIGN_ERROR_20	300449	ERR-20 en la postfirma: Algoritmo de firma no soportado
+ErrorCode.ThirdParty.TRI_SERVER_UNKNOWN_PRESIGN_ERROR	300451	No se reconoce el error remitido por el servicio de prefirma
+ErrorCode.ThirdParty.TRI_SERVER_UNKNOWN_POSTSIGN_ERROR	300452	No se reconoce el error remitido por el servicio de postfirma
+ErrorCode.Communication.INVALID_DOMAIN_SSL_CERTIFICATE_ERROR	400004	El certificado SSL no esta expedido para el dominio al que pertenece el servidor
+ErrorCode.Communication.PRESIGN_SERVICE_CONNECTION_ERROR	401300	Error de conexion con el servidor trifasico al hacer la prefirma
+ErrorCode.Communication.PRESIGN_SERVICE_COMMUNICATION_ERROR	401301	Error de comunicacion con el servidor trifasico al hacer la prefirma
+ErrorCode.Communication.PRESIGN_SERVICE_TIMEOUT	401302	Se excedio el tiempo maximo de espera en la llamada a la prefirma del servidor trifasico
+ErrorCode.Communication.POSTSIGN_SERVICE_CONNECTION_ERROR	401400	Error de conexion con el servidor trifasico al hacer la posfirma
+ErrorCode.Communication.POSTSIGN_SERVICE_COMMUNICATION_ERROR	401401	Error de comunicacion con el servidor trifasico al hacer la posfirma
+ErrorCode.Communication.POSTSIGN_SERVICE_TIMEOUT	401402	Se excedio el tiempo maximo de espera en la llamada a la postfirma del servidor trifasico
+ErrorCode.Communication.TSA_CONNECTION_ERROR	410001	Error en la comunicacion con la autoridad de sellado de tiempo
+ErrorCode.Functional.CANCELLED_OPERATION	500001	Operacion cancelada por el usuario
+ErrorCode.Functional.INVALID_SIGNATURE	500002	La firma que se trata de procesar es invalida
+ErrorCode.Functional.INCOMPATIBLE_OPERATING_SYSTEM	500003	Sistema operativo no compatible con la operacion
+ErrorCode.Functional.CERTIFICATE_NEEDED	501001	Error en la operacion, no hay certificados
+ErrorCode.Functional.INVALID_FORMAT_FILE	501002	El formato de fichero no es valido para la operacion que se intenta realizar
+ErrorCode.Functional.INVALID_SMARTCARD_PIN	501003	El PIN del la tarjeta inteligente es incorrecto
+ErrorCode.Functional.DOCUMENT_TOO_LARGE	501005	El documento supera el tamano maximo permitido
+ErrorCode.Functional.COMPATIBLE_SIGNATURE_NOT_FOUND	501006	La firma no es compatible con el formato de firma utilizado
+ErrorCode.Functional.SIGNING_LTS	501007	Se esta intentando firmar una firma longeva que quedara invalidada
+ErrorCode.Functional.SIGNING_WITH_POLICY_INCOMPATIBILITY	501008	La firma resultante sera incompatible con la politica de firma
+ErrorCode.Functional.KEYSTORE_LOCKED	511003	El almacen de claves esta bloqueado
+ErrorCode.Functional.SMARTCARD_LOCKED	511004	La tarjeta inteligente esta bloqueada
+ErrorCode.Functional.SIGNING_MALFORMED_SIGNATURE	510006	La firma no es compatible o esta mal formada
+ErrorCode.Request.UNSUPPORTED_CIPHER_KEY	600009	La clave de cifrado recibida no esta soportada
+ErrorCode.Request.LOCAL_RETRIEVE_URL	600010	La URL del servlet de recuperacion no puede ser local
+ErrorCode.Request.INVALID_READ_TIMEOUT	600012	El tiempo de espera de lectura de los servicios no es valido
+ErrorCode.Request.DATA_NOT_FOUND	600100	No se ha recibido los datos en la peticion ni el id del fichero a descargar para la operacion de firma
+ErrorCode.Request.RETRIEVE_URL_TO_SIGN_NOT_FOUND	600101	No se ha recibido la URL del servlet para descargar la informacion de la operacion de firma
+ErrorCode.Request.STORAGE_URL_TO_SIGN_NOT_FOUND	600102	No se ha recibido la URL del servlet para guardar la firma en la operacion de firma
+ErrorCode.Request.SIGNATURE_FORMAT_NOT_FOUND	600104	No se ha recibido el formato de firma para la operacion de firma
+ErrorCode.Request.UNSUPPORTED_SIGNATURE_FORMAT	600105	El formato de firma indicado en la operacion de firma no esta soportado
+ErrorCode.Request.SIGNATURE_ALGORITHM_NOT_FOUND	600106	No se ha recibido el algoritmo de firma para la operacion de firma
+ErrorCode.Request.UNSUPPORTED_SIGNATURE_ALGORITHM	600107	El algoritmo de firma indicado en la operacion de firma no esta soportado
+ErrorCode.Request.UNSUPPORTED_COUNTERSIGN_CONFIG	600110	No se soporta la configuracion de nodos a contrafirmar
+ErrorCode.Request.UNSUPPORTED_POLICY_HASH_ALGORITHM	600111	El algoritmo de huella indicado en la politica de firma no esta soportado
+ErrorCode.Request.INVALID_COUNTERSIGNATURE_INDEX	600112	El numero indicado no se corresponde con la posicion de ninguna contrafirma
+ErrorCode.Request.INVALID_TIMESTAMP_HASH_ALGORITHM	600113	El algoritmo de huella para el sello de tiempo no esta soportado
+ErrorCode.Request.INVALID_RETRIEVE_URL_TO_SIGN	600116	La URL del servlet de descarga para la operacion de firma esta mal formado
+ErrorCode.Request.RETRIEVE_URL_TO_SIGN_CANT_BE_LOCAL	600117	La URL del servlet de descarga para la operacion de firma no puede ser local
+ErrorCode.Request.INVALID_STORAGE_URL_TO_SIGN	600118	La URL del servlet de guardado para la operacion de firma esta mal formada
+ErrorCode.Request.LOCAL_STORAGE_URL_TO_SIGN	600119	La URL del servlet de guardado para la operacion de firma no puede ser local
+ErrorCode.Request.INVALID_SESSION_ID_TO_SIGN	600120	El id de sesion recibido para la firma no es valido
+ErrorCode.Request.STORAGE_URL_TO_SELECT_CERT_NOT_FOUND	600200	No se ha recibido la URL del servlet para guardar el certificado en la operacion de enviar certificado
+ErrorCode.Request.INVALID_SESSION_ID_TO_SELECT_CERT	600201	El id de sesion recibido para la seleccion de certificado no es valido
+ErrorCode.Request.INVALID_STORAGE_URL_TO_SELECT_CERT	600202	La URL del servlet de guardado para la operacion de seleccion de certificado esta mal formada
+ErrorCode.Request.LOCAL_STORAGE_URL_TO_SELECT_CERT	600203	La URL del servlet de guardado para la operacion de seleccion de certificado no puede ser local
+ErrorCode.Request.DATA_TO_SAVE_NOT_FOUND	600300	No se ha recibido los datos en la peticion ni el id del fichero a descargar para la operacion de guardado
+ErrorCode.Request.RETRIEVE_URL_TO_SAVE_NOT_FOUND	600301	No se ha recibido la URL del servlet para descargar la informacion de la operacion de guardado
+ErrorCode.Request.STORAGE_URL_TO_SAVE_NOT_FOUND	600302	No se ha recibido la URL del servlet para guardar la firma en la operacion de guardado
+ErrorCode.Request.INVALID_SESSION_ID_TO_SAVE	600303	El id de sesion recibido para el guardado de datos no es valido
+ErrorCode.Request.INVALID_STORAGE_URL_TO_SAVE	600304	La URL del servlet de guardado para la operacion de guargado esta mal formada
+ErrorCode.Request.LOCAL_STORAGE_URL_TO_SAVE	600305	La URL del servlet de guardado para la operacion de guardado no puede ser local
+ErrorCode.Request.FILENAME_TO_SAVE_NOT_FOUND	600306	No se ha recibido el nombre por defecto para el fichero de datos a guardar
+ErrorCode.Request.FILE_EXTENSION_TO_SAVE_NOT_FOUND	600307	No se ha recibido la extension por defecto para el fichero de datos a guardar
+ErrorCode.Request.STORAGE_URL_TO_SIGN_BATCH_NOT_FOUND	600402	No se ha recibido la URL del servlet para guardar la firma en la operacion de firma de lotes
+ErrorCode.Request.ID_SESSION_TO_SIGN_BATCH_NOT_FOUND	600403	No se ha recibido el id del fichero a guardar para la operacion de firma de lotes
+ErrorCode.Request.PRESIGN_BATCH_URL_NOT_FOUND	600405	No se ha recibido el URL de prefirma de la firma de lotes
+ErrorCode.Request.POSTSIGN_BATCH_URL_NOT_FOUND	600406	No se ha recibido el URL de postfirma de la firma de lotes
+ErrorCode.Request.INVALID_SESSION_ID_TO_SIGN_BATCH	600410	El id de sesion recibido no es valido
+ErrorCode.Request.INVALID_STORAGE_URL_TO_SIGN_BATCH	600411	La URL del servlet de guardado para la operacion de firma de lotes esta mal formada
+ErrorCode.Request.LOCAL_STORAGE_URL_TO_SIGN_BATCH	600412	La URL del servlet de guardado para la operacion de firma de lotes no puede ser local
+ErrorCode.Request.INVALID_PRESIGN_BATCH_URL	600413	La URL de prefirma de la firma de lotes esta mal formada
+ErrorCode.Request.LOCAL_PRESIGN_BATCH_URL	600414	La URL de prefirma de la firma de lotes no puede ser local
+ErrorCode.Request.INVALID_POSTSIGN_BATCH_URL	600415	La URL de postfirma de la firma de lotes esta mal formada
+ErrorCode.Request.LOCAL_POSTSIGN_BATCH_URL	600416	La URL de postfirma de la firma de lotes no puede ser local
+ErrorCode.Request.INVALID_PARAMS_TO_PRESIGN	600701	El servicio de prefirma informo de un error en los parametros enviados
+ErrorCode.Request.INVALID_PARAMS_TO_POSTSIGN	600702	El servicio de postfirma informo de un error en los parametros enviados
+PdfErrorCode.Internal.UNKWNON_PADES_SIGNING_ERROR	212001	Error desconocido en la generacion de la firma PAdES
+PdfErrorCode.Internal.INTERNAL_PADES_SIGNING_ERROR	212002	Error interno en la generacion de la firma PAdES
+PdfErrorCode.Internal.SIGNING_PDF_WITH_UNREGISTER_SIGNATURES	212003	Se esta intentando firmar una firma PDF con firmas sin registrar
+PdfErrorCode.Internal.SIGNING_PDF_WITH_BAD_PASSWORD	212004	La contrasena del PDF no era correcta
+PdfErrorCode.Internal.SIGNING_PDF_WITHOUT_PASSWORD	212005	El PDF necesita contrasena
+PdfErrorCode.Internal.SIGNING_PDF_WITH_MODIFIED_FORM	212006	Se esta intentando firmar un PDF con un formulario modificado despues de una firma anterior
+PdfErrorCode.Internal.SIGNING_PDF_WITH_CERTIFIED_SIGN	212007	Se esta intentando firmar un PDF certificado que no admite nuevas firmas
+PdfErrorCode.Internal.SIGNING_PDF_WITH_SUSPICION_OF_PSA	212008	Se esta intentando firmar un PDF sospechoso de haber sido modificado tras la firma
+PdfErrorCode.ThirdParty.ITEXT_VERSION_NOT_SUPPORTED	300002	Se ha encontrado una version de iText no soportada
+PdfErrorCode.Functional.PDF_DOCUMENT_NEEDED	510005	La firma requiere que los datos sean un documento PDF
+PdfErrorCode.Request.INVALID_SIGNATURE_POSITION	610301	La posicion para la firma visible en la pagina no es valida
+PdfErrorCode.Request.INVALID_SIGNATURE_PAGE	610302	La pagina para la firma visible no es valida
+ODFErrorCode.Internal.UNKWNON_ODF_SIGNING_ERROR	213003	Error desconocido en la generacion de la firma ODF
+ODFErrorCode.Internal.INTERNAL_ODF_SIGNING_ERROR	213004	Error interno en la generacion de la firma ODF
+ODFErrorCode.Functional.ODF_DOCUMENT_NEEDED	510003	La firma requiere que los datos sean un documento ODF
+OOXMLErrorCode.Internal.UNKWNON_OOXML_SIGNING_ERROR	213005	Error desconocido en la generacion de la firma OOXML
+OOXMLErrorCode.Internal.INTERNAL_OOXML_SIGNING_ERROR	213006	Error interno en la generacion de la firma OOXML
+OOXMLErrorCode.Functional.INCOMPATIBLE_JRE	500004	JRE no compatible con la operacion
+OOXMLErrorCode.Functional.OOXML_DOCUMENT_NEEDED	510004	La firma requiere que los datos sean un documento OOXML
+ValidationErrorCode.None.INCOMPATIBLE_SIGNATURE	507001	El documento no esta firmado o la firma no es compatible
+XMLErrorCode.Internal.UNKWNON_XML_SIGNING_ERROR	213001	Error desconocido en la generacion de la firma XML
+XMLErrorCode.Internal.INTERNAL_XML_SIGNING_ERROR	213002	Error interno en la generacion de la firma XML
+XMLErrorCode.Internal.UNSUPPORTED_TRANSFORMATION_ALGORITHM	213004	El tipo de transformacion declarado no esta soportado
+XMLErrorCode.Communication.DERREFERENCING_DATA_ERROR	411001	No se han podido cargar de una URI los datos para la firma XML
+XMLErrorCode.Functional.XPATH_NOT_FOUND	501011	Una o varias firmas incluidas en el documento no contienen un algoritmo XPath
+XMLErrorCode.Functional.XML_DOCUMENT_NEEDED	510002	La firma requiere que los datos sean un documento XML
+XMLErrorCode.Functional.TRI_SIGNING_SIGNATURE	510007	No se permite firmar una firma XML en el modo de firma trifasica
+XMLErrorCode.Request.INVALID_ENCODING_URI	610001	La URI del algoritmo de codificacion no es valida
+XMLErrorCode.Request.INVALID_REFERENCES_HASH_ALGORITHM_URI	610002	La URI del algoritmo de huella de las referencias no es valida
+XMLErrorCode.Request.INVALID_CANONICALIZATION_URI	610003	La URI del algoritmo de canonicalizacion no es valida
+XMLErrorCode.Request.INVALID_PRECALCULATED_DATA_HASH_ALGORITHM	610004	El algoritmo de huella de los datos precalculados no es valido
+XMLErrorCode.Request.INVALID_TRANSFORMATION	610005	La transformacion no es valida
+XMLErrorCode.Request.INVALID_REFERENCE_URI	610006	La URI a los datos firmados no es valida
+XMLErrorCode.Request.INVALID_NODE_SELECTOR_XPATH	610007	La ruta XPATH para la seleccion de nodo no es valida
