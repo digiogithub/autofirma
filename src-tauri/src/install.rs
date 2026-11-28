@@ -1,5 +1,12 @@
-//! Per-user installation on Linux (the role of `AutofirmaConfigurador`):
-//! local TLS identity, trust of its CA in NSS databases, `afirma://` URL handler.
+//! Per-user installation (the role of `AutofirmaConfigurador`): local TLS identity and
+//! trust of its CA so browsers accept `wss://127.0.0.1`, plus the `afirma://` handler.
+//!
+//! - Linux: CA in the NSS databases (Chrome/Chromium, Firefox profiles), desktop entry.
+//! - Windows: CA in the user's `Root` store (`certutil -user -addstore`); the installer
+//!   registers `afirma://`.
+//! - macOS: CA trusted in the login keychain (`security add-trusted-cert`); `Info.plist`
+//!   registers `afirma://`.
+//! - Firefox on Windows/macOS: `security.enterprise_roots.enabled` (uses the OS store).
 
 use afirma_protocol::tls::Identity;
 use std::path::{Path, PathBuf};
@@ -7,10 +14,14 @@ use std::process::Command;
 
 pub const CERT_NICK: &str = "SocketAutoFirma";
 
+pub const CA_NAME: &str = "Autofirma ROOT";
+
 /// Application data directory (`~/.afirma/Autofirma` like the original on Linux).
 pub fn app_dir(home: &Path) -> PathBuf {
     if cfg!(target_os = "macos") {
         home.join("Library/Application Support/Autofirma")
+    } else if cfg!(target_os = "windows") {
+        home.join("AppData/Roaming/Autofirma")
     } else {
         home.join(".afirma/Autofirma")
     }
@@ -18,8 +29,86 @@ pub fn app_dir(home: &Path) -> PathBuf {
 
 pub fn home() -> PathBuf {
     std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Firefox profile directories on Windows/macOS.
+fn firefox_profiles_os(home: &Path) -> Vec<PathBuf> {
+    let base = if cfg!(target_os = "windows") {
+        home.join("AppData/Roaming/Mozilla/Firefox/Profiles")
+    } else {
+        home.join("Library/Application Support/Firefox/Profiles")
+    };
+    std::fs::read_dir(base)
+        .map(|rd| {
+            rd.flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_dir())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn enable_firefox_enterprise_roots(home: &Path, lines: &mut Vec<String>) {
+    for profile in firefox_profiles_os(home) {
+        let user_js = profile.join("user.js");
+        let existing = std::fs::read_to_string(&user_js).unwrap_or_default();
+        if !existing.contains("security.enterprise_roots.enabled") {
+            let pref = "user_pref(\"security.enterprise_roots.enabled\", true);\n";
+            if std::fs::write(&user_js, format!("{existing}{pref}")).is_ok() {
+                lines.push(format!(
+                    "Firefox usa el almacen del sistema ({})",
+                    profile.display()
+                ));
+            }
+        }
+    }
+}
+
+/// Trusts the CA in the operating system store (Windows / macOS).
+fn trust_in_os_store(home: &Path, ca: &Path, lines: &mut Vec<String>) {
+    let out = if cfg!(target_os = "windows") {
+        Command::new("certutil")
+            .args(["-user", "-f", "-addstore", "Root"])
+            .arg(ca)
+            .output()
+    } else {
+        let keychain = home.join("Library/Keychains/login.keychain-db");
+        Command::new("security")
+            .args(["add-trusted-cert", "-r", "trustRoot", "-k"])
+            .arg(keychain)
+            .arg(ca)
+            .output()
+    };
+    match out {
+        Ok(o) if o.status.success() => {
+            lines.push("CA de confianza en el almacen del sistema".into())
+        }
+        Ok(o) => lines.push(format!(
+            "ERROR anadiendo la CA al sistema: {}",
+            String::from_utf8_lossy(&o.stderr).trim()
+        )),
+        Err(e) => lines.push(format!("ERROR anadiendo la CA al sistema: {e}")),
+    }
+    enable_firefox_enterprise_roots(home, lines);
+}
+
+fn untrust_in_os_store(home: &Path, lines: &mut Vec<String>) {
+    let _ = home;
+    let r = if cfg!(target_os = "windows") {
+        Command::new("certutil")
+            .args(["-user", "-delstore", "Root", CA_NAME])
+            .output()
+    } else {
+        Command::new("security")
+            .args(["delete-certificate", "-c", CA_NAME])
+            .output()
+    };
+    if r.is_ok_and(|o| o.status.success()) {
+        lines.push("CA retirada del almacen del sistema".into());
+    }
 }
 
 /// NSS databases to trust the CA in: shared DB (Chrome/Chromium) and Firefox profiles.
@@ -61,6 +150,10 @@ pub fn install(home: &Path, exe: &Path) -> Report {
         Err(e) => lines.push(format!("ERROR generando certificados: {e}")),
     }
     let ca = Identity::ca_path(&dir);
+    if cfg!(any(target_os = "windows", target_os = "macos")) {
+        trust_in_os_store(home, &ca, &mut lines);
+        return Report { lines };
+    }
     for (db, trust) in nss_databases(home) {
         let db_arg = format!("sql:{}", db.display());
         let _ = Command::new("certutil")
@@ -125,6 +218,10 @@ pub fn install(home: &Path, exe: &Path) -> Report {
 
 pub fn uninstall(home: &Path) -> Report {
     let mut lines = Vec::new();
+    if cfg!(any(target_os = "windows", target_os = "macos")) {
+        untrust_in_os_store(home, &mut lines);
+        return Report { lines };
+    }
     for (db, _) in nss_databases(home) {
         let db_arg = format!("sql:{}", db.display());
         let _ = Command::new("certutil")

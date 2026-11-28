@@ -15,12 +15,13 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "deb",
-      "appimage"
-    ],
+    "targets": "all",
     "icon": [
-      "icons/icon.png"
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
     ],
     "linux": {
       "deb": {
@@ -35,6 +36,23 @@
     "shortDescription": "AutoFirma-compatible electronic signature client",
     "category": "Productivity",
     "publisher": "Digio",
-    "license": "EUPL-1.2"
+    "license": "EUPL-1.2",
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "windows/installer.nsh"
+      },
+      "wix": {
+        "fragmentPaths": [
+          "windows/afirma-protocol.wxs"
+        ],
+        "componentRefs": [
+          "AfirmaProtocol"
+        ]
+      }
+    }
   }
 }

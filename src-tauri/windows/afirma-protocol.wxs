@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WiX fragment for the MSI: registers afirma:// (machine-wide, like the original installer). -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="TARGETDIR">
+      <Component Id="AfirmaProtocol" Guid="6B0F7F3A-0C77-4C9D-9A42-6E2D3B6A9F10">
+        <RegistryKey Root="HKLM" Key="Software\Classes\afirma">
+          <RegistryValue Type="string" Value="URL:Afirma Protocol" KeyPath="yes" />
+          <RegistryValue Type="string" Name="URL Protocol" Value="" />
+          <RegistryKey Key="shell\open\command">
+            <RegistryValue Type="string" Value="&quot;[INSTALLDIR]autofirma-desktop.exe&quot; &quot;%1&quot;" />
+          </RegistryKey>
+        </RegistryKey>
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

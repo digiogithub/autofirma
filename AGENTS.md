@@ -20,6 +20,7 @@ on the original (with source file references) in `docs/reference/`.
 - `crates/afirma-cli`: `autofirma` binary.
 - `src-tauri/` (package `autofirma-desktop`), `dist/`: desktop app (Tauri 2) and its static
   frontend (`index.html` local signing, `dialog.html` certificate/password dialogs).
+- `.github/workflows/`: `ci.yml`, signed `release.yml` (see `docs/release.md`).
 - `docker/`: multi-target `Dockerfile` (`server`, `cli`), default `config/`, `compose.yaml`.
 - `tests/interop/`: cross-validation against the official Java jar.
 
