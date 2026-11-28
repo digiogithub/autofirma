@@ -1,0 +1,28 @@
+[package]
+name = "autofirma-tauri"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "autofirma_tauri"
+path = "src/lib.rs"
+
+[[bin]]
+name = "autofirma-tauri"
+path = "src/main.rs"
+
+[features]
+default = []
+tauri-app = ["dep:tauri"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+base64 = "0.22"
+openssl = { version = "0.10", features = ["vendored"] }
+tauri = { version = "2", optional = true }
+tungstenite = "0.24"
+
+[dev-dependencies]
+tempfile = "3"

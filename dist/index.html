@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AutoFirma Tauri</title>
+    <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body>
+    <main class="app-shell">
+        <header class="app-header">
+            <h1>署名 · AutoFirma</h1>
+            <p>Flujo simple de firma/cofirma con detección automática</p>
+        </header>
+
+        <section class="card">
+            <h2>1) Entrada</h2>
+            <label class="field">
+                <span>Ruta de archivo o directorio</span>
+                <input id="inputPath" type="text" placeholder="/ruta/al/archivo-o-directorio" />
+            </label>
+
+            <div id="dropZone" class="drop-zone" aria-label="zona de arrastre">
+                <p>Arrastra aquí un fichero o carpeta</p>
+                <small>También puedes seleccionar con el sistema de archivos</small>
+            </div>
+
+            <div class="inline-actions">
+                <label class="mini-field">
+                    <span>Elegir fichero</span>
+                    <input id="filePicker" type="file" />
+                </label>
+                <label class="mini-field">
+                    <span>Elegir carpeta</span>
+                    <input id="dirPicker" type="file" webkitdirectory directory multiple />
+                </label>
+            </div>
+
+            <label class="field">
+                <span>Directorio de salida (opcional)</span>
+                <input id="outputDir" type="text" placeholder="Si vacío, usa el mismo directorio de entrada" />
+            </label>
+        </section>
+
+        <section class="card">
+            <h2>2) Certificado</h2>
+            <label class="field">
+                <span>PKCS#12 (.p12/.pfx)</span>
+                <input id="pkcs12Path" type="text" placeholder="/ruta/certificado.p12" />
+            </label>
+            <label class="field">
+                <span>Contraseña</span>
+                <input id="pkcs12Password" type="password" placeholder="••••••" />
+            </label>
+
+            <div class="inline-actions">
+                <button id="inspectBtn" class="ghost">Verificar certificado</button>
+                <pre id="inspectOut" class="output small"></pre>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>3) Firma PDF y visual</h2>
+            <label class="field">
+                <span>Algoritmo</span>
+                <select id="algorithm">
+                    <option value="SHA256withRSA">SHA256withRSA</option>
+                    <option value="SHA512withRSA">SHA512withRSA</option>
+                </select>
+            </label>
+
+            <div class="grid-two">
+                <label class="checkbox">
+                    <input id="signAllPages" type="checkbox" checked />
+                    <span>Firmar todas las páginas PDF</span>
+                </label>
+                <label class="field">
+                    <span>o página específica</span>
+                    <input id="signPage" type="number" min="1" placeholder="1" />
+                </label>
+            </div>
+
+            <label class="checkbox">
+                <input id="visibleSignature" type="checkbox" />
+                <span>Firma visible</span>
+            </label>
+
+            <label class="field">
+                <span>Imagen de firma (opcional)</span>
+                <input id="imagePath" type="text" placeholder="/ruta/imagen.png" />
+            </label>
+
+            <div class="grid-two">
+                <label class="checkbox">
+                    <input id="imageAllPages" type="checkbox" checked />
+                    <span>Imagen en todas las páginas</span>
+                </label>
+                <label class="field">
+                    <span>o página de imagen</span>
+                    <input id="imagePage" type="number" min="1" placeholder="1" />
+                </label>
+            </div>
+        </section>
+
+        <section class="card actions">
+            <button id="processBtn" class="primary">Firmar / Cofirmar</button>
+            <div id="status" class="status">Listo.</div>
+        </section>
+
+        <section class="card">
+            <h2>Resultado</h2>
+            <pre id="summary" class="output"></pre>
+            <div class="table-wrap">
+                <table id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>Entrada</th>
+                            <th>Formato</th>
+                            <th>Operación</th>
+                            <th>Estado</th>
+                            <th>Salida / detalle</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="./app.js" defer></script>
+</body>
+
+</html>
