@@ -12,6 +12,8 @@ path = "src/main.rs"
 afirma-core.workspace = true
 afirma-keystore.workspace = true
 afirma-signers.workspace = true
+afirma-batch.workspace = true
+afirma-protocol.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

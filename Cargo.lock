@@ -74,8 +74,10 @@ dependencies = [
 name = "afirma-cli"
 version = "0.2.0"
 dependencies = [
+ "afirma-batch",
  "afirma-core",
  "afirma-keystore",
+ "afirma-protocol",
  "afirma-signers",
  "tempfile",
 ]

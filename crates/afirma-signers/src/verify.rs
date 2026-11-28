@@ -25,7 +25,12 @@ pub struct SignerReport {
 pub struct Report {
     pub format: SignFormat,
     pub signers: Vec<SignerReport>,
+    /// The signed data was not available (explicit CAdES without data): only the signature
+    /// over the signed attributes could be checked.
+    pub incomplete: bool,
 }
+
+pub const MSG_INCOMPLETE: &str = "Validación incompleta: no se puede comprobar la validez por no tener los datos firmados";
 
 impl Report {
     pub fn is_valid(&self) -> bool {
@@ -198,11 +203,14 @@ fn verify_one_xades(doc: &Document, sig: usize, cert: Option<&Certificate>) -> s
 pub fn verify(signature: &[u8], data: Option<&[u8]>) -> Result<Report> {
     let format = SignFormat::detect_signature(signature)
         .ok_or_else(|| Error::InvalidSignature("Los datos proporcionados no son una firma electrónica reconocida".into()))?;
+    let incomplete = format == SignFormat::Cades
+        && data.is_none()
+        && cades::parse_signed_data(signature).is_ok_and(|sd| cades::embedded_content(&sd).is_none());
     let signers = match format {
         SignFormat::Cades => verify_cades(signature, data)?,
         SignFormat::Pades => verify_pades(signature)?,
         SignFormat::Xades | SignFormat::FacturaE => verify_xades(signature)?,
         other => return Err(Error::UnsupportedFormat(other.name().into())),
     };
-    Ok(Report { format, signers })
+    Ok(Report { format, signers, incomplete })
 }

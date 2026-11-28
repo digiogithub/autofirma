@@ -178,4 +178,5 @@ for PDF, by poppler `pdfsig`.
 | JSON batch server `/presign` `/postsign` (serial, concurrent, stoponerror, rollback) | Done; the official Java `BatchSigner.signJSON` works against it |
 | StorageService / RetrieveService | Done |
 | Triphase and JSON batch clients (desktop/CLI, `*tri` formats, `afirma://batch`) | Done (against our server; the Java server is not runnable offline) |
-| CLI (`sign`, `cosign`, `countersign`, `listaliases`, `verify`) | Done for PKCS#12; filters and other stores in M2/M4 |
+| CLI (`sign`, `cosign`, `countersign`, `listaliases`, `verify`, `batchsign` JSON) | Done; output and exit codes match the original (14 parity checks) |
+| CLI extras: directory input (`-r`), `protocol <afirma://...>` headless | Done |
