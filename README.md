@@ -88,6 +88,12 @@ docker compose -f docker/compose.yaml up -d
 
 Details for each product are in `docs/`.
 
+## Website
+
+`www-doc/` holds the static project website (Spanish), served by GitHub Pages at
+<https://digiogithub.github.io/autofirma/> through `.github/workflows/pages.yml`. Preview it by
+opening `www-doc/index.html` or with `python3 -m http.server -d www-doc`.
+
 ## License
 
 [EUPL-1.2](LICENSE). The original AutoFirma is dual licensed GPL-2.0+ / EUPL-1.1; strings and

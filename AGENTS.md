@@ -21,6 +21,10 @@ on the original (with source file references) in `docs/reference/`.
 - `src-tauri/` (package `autofirma-desktop`), `dist/`: desktop app (Tauri 2) and its static
   frontend (`index.html` local signing, `dialog.html` certificate/password dialogs).
 - `.github/workflows/`: `ci.yml`, signed `release.yml` (see `docs/release.md`).
+- `www-doc/`: static marketing site (Spanish, plain HTML/CSS/JS, no build step), published to
+  GitHub Pages by `.github/workflows/pages.yml`. Keep its download links and facts in sync
+  with releases and `docs/compatibility.md`; it must keep stating that the project is not
+  official and has no relation with the Spanish Government or the FNMT.
 - `docker/`: multi-target `Dockerfile` (`server`, `cli`), default `config/`, `compose.yaml`.
 - `tests/interop/`: cross-validation against the official Java jar.
 
@@ -60,7 +64,7 @@ commands above work on headless machines.
   temporary database (`certutil -N`, `pk12util -i`) or a temporary `HOME`.
 - `autofirma-desktop --install` modifies the user's NSS databases and URL handlers: never run
   it from tests or agents against the real `HOME`.
-- Local commits only. Do not push, create remotes, tags or releases.
+- Remote: `github.com/digiogithub/autofirma`. Push, tags and releases only when José asks.
 
 ## Do not touch
 

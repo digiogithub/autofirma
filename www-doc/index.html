@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>autofirma abierta: firma electrónica multiplataforma sin Java</title>
+  <meta name="description" content="Alternativa de código abierto y multiplataforma a AutoFirma. Compatible con las sedes electrónicas que usan AutoFirma: protocolo afirma://, firmas CAdES, PAdES, XAdES y FacturaE con tu certificado FNMT o DNIe. Sin Java.">
+  <meta name="theme-color" content="#fafaf8">
+  <link rel="canonical" href="https://digiogithub.github.io/autofirma/">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="preload" href="assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/styles.css">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="autofirma abierta: firma electrónica multiplataforma sin Java">
+  <meta property="og:description" content="Firma en las sedes electrónicas con tu certificado FNMT o DNIe desde Linux, Windows y macOS. Código abierto, sin Java, compatible con AutoFirma 1.9.">
+  <meta property="og:url" content="https://digiogithub.github.io/autofirma/">
+  <meta property="og:image" content="https://digiogithub.github.io/autofirma/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>document.documentElement.classList.remove('no-js')</script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "autofirma (edición abierta)",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Linux, Windows, macOS",
+    "license": "https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12",
+    "softwareVersion": "0.2.0",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+    "codeRepository": "https://github.com/digiogithub/autofirma"
+  }
+  </script>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 256 256"><polyline points="40 144 96 200 224 72" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"/></symbol>
+    <symbol id="i-x" viewBox="0 0 256 256"><line x1="200" y1="56" x2="56" y2="200" stroke="currentColor" stroke-linecap="round" stroke-width="20"/><line x1="200" y1="200" x2="56" y2="56" stroke="currentColor" stroke-linecap="round" stroke-width="20"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 256 256"><line x1="40" y1="128" x2="216" y2="128" stroke="currentColor" stroke-linecap="round" stroke-width="16"/><line x1="128" y1="40" x2="128" y2="216" stroke="currentColor" stroke-linecap="round" stroke-width="16"/></symbol>
+    <symbol id="i-info" viewBox="0 0 256 256"><circle cx="128" cy="128" r="96" fill="none" stroke="currentColor" stroke-width="16"/><polyline points="120 120 128 120 128 176 136 176" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><circle cx="126" cy="84" r="12" fill="currentColor"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 256 256"><path d="M40 114.7V56a8 8 0 0 1 8-8h160a8 8 0 0 1 8 8v58.7c0 84-71.3 111.8-85.5 116.5a7.5 7.5 0 0 1-5 0C111.3 226.5 40 198.7 40 114.7Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><polyline points="88 136 112 160 168 104" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 256 256"><circle cx="128" cy="128" r="96" fill="none" stroke="currentColor" stroke-width="16"/><line x1="37.5" y1="96" x2="218.5" y2="96" stroke="currentColor" stroke-width="16"/><line x1="37.5" y1="160" x2="218.5" y2="160" stroke="currentColor" stroke-width="16"/><ellipse cx="128" cy="128" rx="40" ry="93.4" fill="none" stroke="currentColor" stroke-width="16"/></symbol>
+    <symbol id="i-file" viewBox="0 0 256 256"><path d="M200 224H56a8 8 0 0 1-8-8V40a8 8 0 0 1 8-8h96l56 56v128a8 8 0 0 1-8 8Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><polyline points="152 32 152 88 208 88" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><polyline points="96 160 120 184 168 136" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></symbol>
+    <symbol id="i-card" viewBox="0 0 256 256"><rect x="24" y="48" width="208" height="160" rx="8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><circle cx="92" cy="120" r="24" fill="none" stroke="currentColor" stroke-width="16"/><path d="M56 176c4-16 18-28 36-28s32 12 36 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="16"/><line x1="152" y1="112" x2="200" y2="112" stroke="currentColor" stroke-linecap="round" stroke-width="16"/><line x1="152" y1="144" x2="200" y2="144" stroke="currentColor" stroke-linecap="round" stroke-width="16"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 256 256"><rect x="32" y="48" width="192" height="160" rx="8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><polyline points="80 104 112 128 80 152" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="136" y1="152" x2="176" y2="152" stroke="currentColor" stroke-linecap="round" stroke-width="16"/></symbol>
+    <symbol id="i-stack" viewBox="0 0 256 256"><polygon points="32 80 128 136 224 80 128 24 32 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><polyline points="32 176 128 232 224 176" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><polyline points="32 128 128 184 224 128" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></symbol>
+    <symbol id="i-code" viewBox="0 0 256 256"><polyline points="64 88 16 128 64 168" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><polyline points="192 88 240 128 192 168" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="160" y1="40" x2="96" y2="216" stroke="currentColor" stroke-linecap="round" stroke-width="16"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 256 256"><rect x="40" y="88" width="176" height="128" rx="8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><path d="M88 88V56a40 40 0 0 1 80 0v32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><circle cx="128" cy="152" r="12" fill="currentColor"/></symbol>
+    <symbol id="i-desktop" viewBox="0 0 256 256"><rect x="32" y="48" width="192" height="144" rx="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="160" y1="224" x2="96" y2="224" stroke="currentColor" stroke-linecap="round" stroke-width="16"/><line x1="128" y1="192" x2="128" y2="224" stroke="currentColor" stroke-linecap="round" stroke-width="16"/></symbol>
+    <symbol id="i-download" viewBox="0 0 256 256"><polyline points="86 110 128 152 170 110" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><line x1="128" y1="40" x2="128" y2="152" stroke="currentColor" stroke-linecap="round" stroke-width="16"/><path d="M216 152v56a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8v-56" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></symbol>
+  </defs>
+</svg>
+
+<nav class="nav" aria-label="Principal">
+  <a class="brand" href="#inicio"><img src="assets/icon.png" alt="" width="24" height="24">autofirma <small>abierta</small></a>
+  <ul class="nav-links">
+    <li><a href="#como-funciona">Cómo funciona</a></li>
+    <li><a href="#productos">Productos</a></li>
+    <li><a href="#formatos">Formatos</a></li>
+    <li><a href="#descargas">Descargas</a></li>
+    <li><a href="#preguntas">Preguntas</a></li>
+  </ul>
+  <a class="btn btn-primary btn-sm" href="#descargas"><svg><use href="#i-download"/></svg>Descargar</a>
+  <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
+</nav>
+<div class="mobile-menu" id="mobile-menu">
+  <ul>
+    <li><a href="#como-funciona">Cómo funciona</a></li>
+    <li><a href="#productos">Productos</a></li>
+    <li><a href="#formatos">Formatos</a></li>
+    <li><a href="#descargas">Descargas</a></li>
+    <li><a href="#preguntas">Preguntas</a></li>
+    <li><a href="https://github.com/digiogithub/autofirma">Código en GitHub</a></li>
+  </ul>
+</div>
+
+<main id="main">
+
+<!-- Hero -->
+<header class="hero" id="inicio">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="notice"><svg><use href="#i-info"/></svg><span><strong>Proyecto independiente.</strong> Versión alternativa de código abierto basada en la AutoFirma publicada por el Gobierno de España. No tiene relación con el Gobierno, la FNMT ni ningún organismo oficial.</span></p>
+      <h1>Firma con tu certificado<br>en cualquier sistema,<br>sin instalar Java</h1>
+      <p class="sub">Un cliente de firma electrónica nativo para Linux, Windows y macOS que habla el mismo protocolo que AutoFirma. Las sedes electrónicas lo invocan igual, y tus firmas CAdES, PAdES y XAdES son las mismas.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" id="hero-cta" href="#descargas"><svg><use href="#i-download"/></svg><span>Descargar gratis</span></a>
+        <a class="btn btn-ghost" href="#como-funciona">Ver cómo funciona</a>
+      </div>
+      <div class="proof" aria-label="Datos de compatibilidad">
+        <div><b>91 de 91</b><span>pruebas cruzadas con AutoFirma 1.9 oficial</span></div>
+        <div><b>6,4 MB</b><span>paquete .deb, frente a 69 MB del original</span></div>
+        <div><b>0</b><span>dependencias de Java</span></div>
+      </div>
+    </div>
+
+    <div class="mock reveal" aria-label="Ejemplo del diálogo de selección de certificado">
+      <div class="window" role="img" aria-label="Diálogo de selección de certificado con dos certificados de prueba">
+        <div class="window-bar"><i></i><i></i><i></i><span>Seleccione un certificado</span></div>
+        <div class="window-body">
+          <div class="req"><svg><use href="#i-lock"/></svg><span>La sede solicita una firma <code>PAdES</code> de <code>solicitud_ayuda.pdf</code></span></div>
+          <div class="cert-list">
+            <div class="cert sel"><svg><use href="#i-card"/></svg><div><b>MARTIN SALAS LUCIA, 00000000T</b><small>Emisor: AC de pruebas · Firma</small></div><em>caduca 03/2028</em></div>
+            <div class="cert"><svg><use href="#i-card"/></svg><div><b>DNIe · LUCIA MARTIN SALAS (FIRMA)</b><small>Tarjeta inteligente · PKCS#11</small></div><em>caduca 11/2029</em></div>
+          </div>
+          <div class="window-actions"><span class="btn btn-ghost">Cancelar</span><span class="btn btn-primary">Firmar</span></div>
+        </div>
+      </div>
+      <div class="toast" role="status"><svg><use href="#i-check"/></svg>Firma enviada a la sede</div>
+    </div>
+  </div>
+</header>
+
+<!-- Problem / solution -->
+<section class="section" id="por-que">
+  <div class="wrap">
+    <span class="eyebrow">Por qué existe</span>
+    <h2 class="h2 reveal">El mismo trámite, sin pelearte con la instalación</h2>
+    <p class="lead reveal">AutoFirma funciona, pero arrastra un entorno Java, instaladores distintos por sistema y una configuración del navegador que a menudo falla. Esta versión mantiene el contrato con las sedes y cambia todo lo demás.</p>
+    <div class="compare">
+      <div class="card old reveal">
+        <span class="tag">AutoFirma oficial</span>
+        <h3>Aplicación Java de escritorio</h3>
+        <ul>
+          <li><svg><use href="#i-x"/></svg>Necesita un entorno Java propio o empaquetado</li>
+          <li><svg><use href="#i-x"/></svg>Más de 69 MB de ficheros .jar en Linux</li>
+          <li><svg><use href="#i-x"/></svg>Sin modo servidor ni imagen Docker para firmar en lote</li>
+          <li><svg><use href="#i-x"/></svg>Arranque lento en cada invocación desde el navegador</li>
+        </ul>
+      </div>
+      <div class="card new reveal">
+        <span class="tag">Edición abierta</span>
+        <h3>Binario nativo escrito en Rust</h3>
+        <ul>
+          <li><svg><use href="#i-check"/></svg>Un ejecutable por sistema, sin Java ni máquina virtual</li>
+          <li><svg><use href="#i-check"/></svg>Paquete .deb de 6,4 MB con escritorio, CLI y servidor aparte</li>
+          <li><svg><use href="#i-check"/></svg>Servidor de firma trifásica y por lotes compatible, listo para Docker</li>
+          <li><svg><use href="#i-check"/></svg>Código abierto con licencia EUPL 1.2, auditable por cualquiera</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Benefits -->
+<section class="section" id="ventajas">
+  <div class="wrap">
+    <span class="eyebrow">Qué obtienes</span>
+    <h2 class="h2 reveal">Compatible por fuera, moderno por dentro</h2>
+    <div class="benefits">
+      <article class="benefit reveal">
+        <div class="ico"><svg><use href="#i-globe"/></svg></div>
+        <h3>Funciona con las sedes de siempre</h3>
+        <p>Atiende el protocolo <code>afirma://</code>, el canal WebSocket seguro en 127.0.0.1 y los servicios de intercambio que usa <code>autoscript.js</code>. La sede no nota la diferencia.</p>
+      </article>
+      <article class="benefit reveal">
+        <div class="ico"><svg><use href="#i-file"/></svg></div>
+        <h3>Firmas reales, no contenedores propios</h3>
+        <p>CAdES, PAdES, XAdES y FacturaE con los mismos atributos y políticas (FirmaAGE). La AutoFirma oficial valida nuestras firmas y ambas pueden cofirmar las de la otra.</p>
+      </article>
+      <article class="benefit reveal">
+        <div class="ico"><svg><use href="#i-card"/></svg></div>
+        <h3>Tus certificados donde ya están</h3>
+        <p>Certificado FNMT importado en Firefox o Chrome (NSS), DNIe y tarjetas inteligentes por PKCS#11, o un fichero .p12. La clave privada nunca sale de su almacén.</p>
+      </article>
+      <article class="benefit reveal">
+        <div class="ico"><svg><use href="#i-terminal"/></svg></div>
+        <h3>Línea de comandos con la misma sintaxis</h3>
+        <p>Los scripts que ya usan <code>autofirma sign</code>, <code>listaliases</code> o <code>verify</code> siguen funcionando, con la misma salida y los mismos códigos de error.</p>
+      </article>
+      <article class="benefit reveal">
+        <div class="ico"><svg><use href="#i-stack"/></svg></div>
+        <h3>Firma por lotes en tu servidor</h3>
+        <p>Servidor trifásico y de lotes JSON compatible con el original: los clientes Java oficiales firman contra él. Se despliega con una imagen Docker.</p>
+      </article>
+      <article class="benefit reveal">
+        <div class="ico"><svg><use href="#i-shield"/></svg></div>
+        <h3>Todo ocurre en tu equipo</h3>
+        <p>Sin telemetría, sin cuentas y sin servicios de terceros. El documento y la firma viajan solo entre tu navegador y la sede que la pide.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Tagline reveal -->
+<section class="tagline" aria-label="Lema">
+  <div class="wrap">
+    <p data-words>Las mismas firmas que exige la Administración. Sin Java, sin ataduras y en el sistema que tú elijas.</p>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="section" id="como-funciona">
+  <div class="wrap">
+    <span class="eyebrow">Cómo funciona</span>
+    <h2 class="h2 reveal">Tres pasos y vuelves a firmar en la sede</h2>
+    <p class="lead reveal">El navegador lanza la aplicación con un enlace <code>afirma://</code>, igual que hace con AutoFirma. Solo hay que instalarla una vez y dejar que configure la confianza local.</p>
+    <ol class="steps" style="list-style:none;padding:0">
+      <li class="step reveal">
+        <span class="n">01</span>
+        <h3>Instala el paquete</h3>
+        <p>Descarga el paquete de tu sistema. En Linux, el .deb añade las dependencias de NSS necesarias.</p>
+        <pre>sudo apt install ./autofirma-desktop_0.2.0_amd64.deb</pre>
+      </li>
+      <li class="step reveal">
+        <span class="n">02</span>
+        <h3>Configura tu usuario</h3>
+        <p>Genera la CA local para <code>wss://127.0.0.1</code>, la marca como confiable en Firefox y Chrome, y registra el manejador <code>afirma://</code>.</p>
+        <pre>autofirma-desktop --install</pre>
+      </li>
+      <li class="step reveal">
+        <span class="n">03</span>
+        <h3>Firma desde la sede</h3>
+        <p>Pulsa Firmar en la web del trámite. Elige tu certificado FNMT o tu DNIe, confirma, y la firma vuelve a la sede.</p>
+        <pre>afirma://websocket?ports=…&amp;v=4</pre>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- Products -->
+<section class="section" id="productos">
+  <div class="wrap">
+    <span class="eyebrow">Tres herramientas, un mismo núcleo</span>
+    <h2 class="h2 reveal">Del escritorio al servidor con el mismo motor de firma</h2>
+    <div class="products reveal">
+      <div class="tabs" role="tablist" aria-label="Productos">
+        <button class="tab" role="tab" id="t-desk" aria-controls="p-desk" aria-selected="true"><b>Escritorio</b><span>autofirma-desktop</span></button>
+        <button class="tab" role="tab" id="t-cli" aria-controls="p-cli" aria-selected="false" tabindex="-1"><b>Línea de comandos</b><span>autofirma</span></button>
+        <button class="tab" role="tab" id="t-srv" aria-controls="p-srv" aria-selected="false" tabindex="-1"><b>Servidor</b><span>autofirma-server</span></button>
+      </div>
+      <div>
+        <div class="panel" role="tabpanel" id="p-desk" aria-labelledby="t-desk">
+          <p>Manejador <code>afirma://</code> para el navegador y ventana local para firmar ficheros y comprobar firmas. Diálogos nativos para elegir certificado, PIN y destino.</p>
+<pre><span class="c"># una vez por usuario</span>
+<span class="k">autofirma-desktop</span> --install
+
+<span class="c"># ventana de firma local</span>
+<span class="k">autofirma-desktop</span>
+
+<span class="c"># así lo invoca el navegador</span>
+<span class="k">autofirma-desktop</span> "afirma://websocket?ports=63117&amp;v=4&amp;idsession=…"</pre>
+        </div>
+        <div class="panel" role="tabpanel" id="p-cli" aria-labelledby="t-cli" hidden>
+          <p>Misma sintaxis que <code>autofirma.jar</code>, más firma de carpetas completas, lotes JSON y un modo <code>protocol</code> para automatizar invocaciones web.</p>
+<pre><span class="k">autofirma</span> sign -i solicitud.pdf -o solicitud_firmada.pdf -format pades \
+  -store pkcs12:certificado.p12 -password ****** -alias firma
+
+<span class="k">autofirma</span> sign -i factura.xml -o factura.xsig -format facturae -store dni
+
+<span class="k">autofirma</span> verify -i contrato.csig
+<span class="k">autofirma</span> sign -i ./expedientes -o ./firmados -r -store auto</pre>
+        </div>
+        <div class="panel" role="tabpanel" id="p-srv" aria-labelledby="t-srv" hidden>
+          <p>Servicio de firma trifásica (<code>SignatureService</code>), lotes (<code>/presign</code>, <code>/postsign</code>) y servlets de intercambio (<code>StorageService</code>, <code>RetrieveService</code>) con las mismas rutas y claves de configuración.</p>
+<pre><span class="k">autofirma-server</span> --listen 0.0.0.0:8080 --config-dir ./config
+
+<span class="c"># o con Docker</span>
+<span class="k">docker</span> run -p 8080:8080 -v afirma-data:/data \
+  ghcr.io/digiogithub/autofirma-server:0.2.0</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Formats -->
+<section class="section" id="formatos">
+  <div class="wrap">
+    <span class="eyebrow">Formatos y almacenes</span>
+    <h2 class="h2 reveal">Lo que firma hoy, comprobado contra el original</h2>
+    <p class="lead reveal">Cada formato se valida con la AutoFirma 1.9 oficial, con OpenSSL, con pdfsig y con xmllint. Las pruebas están en el repositorio y se pueden repetir.</p>
+    <div class="formats reveal">
+      <table>
+        <thead><tr><th scope="col">Formato</th><th scope="col">Operaciones</th><th scope="col">Detalle</th><th scope="col">Estado</th></tr></thead>
+        <tbody>
+          <tr><td>CAdES</td><td>Firma, cofirma, contrafirma</td><td>Implícita y explícita, política FirmaAGE, trifásica</td><td><span class="pill ok">Disponible</span></td></tr>
+          <tr><td>PAdES</td><td>Firma, cofirma</td><td>ETSI.CAdES.detached en actualización incremental, trifásica</td><td><span class="pill ok">Disponible</span></td></tr>
+          <tr><td>XAdES</td><td>Firma, cofirma, contrafirma</td><td>Enveloping, enveloped y detached, trifásica</td><td><span class="pill ok">Disponible</span></td></tr>
+          <tr><td>FacturaE</td><td>Firma</td><td>Política de FacturaE 3.1</td><td><span class="pill ok">Disponible</span></td></tr>
+          <tr><td>Lotes JSON</td><td>Cliente y servidor</td><td>Ejecución en serie y concurrente, parada ante error</td><td><span class="pill ok">Disponible</span></td></tr>
+          <tr><td>ASiC‑S y sello de tiempo</td><td>Firma</td><td>Contenedor ASiC y sellos TSA</td><td><span class="pill soon">Planificado</span></td></tr>
+          <tr><td>Almacenes</td><td colspan="2">NSS de Firefox y Chrome, PKCS#11 (DNIe, tarjetas), PKCS#12. Almacén nativo de Windows y llavero de macOS en desarrollo.</td><td><span class="pill ok">Linux completo</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Downloads -->
+<section class="section" id="descargas">
+  <div class="wrap">
+    <span class="eyebrow">Descargas · versión 0.2.0</span>
+    <h2 class="h2 reveal">Descarga la versión para tu sistema</h2>
+    <p class="lead reveal">Gratis y sin registro. Puedes desinstalarla en cualquier momento con <code>autofirma-desktop --uninstall</code> y eliminar el paquete.</p>
+    <div class="downloads">
+      <article class="dl reveal" data-os="linux">
+        <header><svg><use href="#i-desktop"/></svg><div><h3>Linux</h3><small>x86_64 · Ubuntu 24.04, Debian 13 y derivadas</small></div></header>
+        <ul>
+          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.0/autofirma-desktop_0.2.0_amd64.deb">Escritorio .deb <span>6,4 MB</span></a></li>
+          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.0/autofirma-desktop_0.2.0_amd64.AppImage">Escritorio AppImage <span>86,5 MB</span></a></li>
+          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.0/autofirma-0.2.0-x86_64-linux.tar.gz">CLI y servidor .tar.gz <span>4,6 MB</span></a></li>
+        </ul>
+        <p>Requiere glibc 2.39 o superior. El .deb instala <code>libnss3-tools</code> para configurar los navegadores.</p>
+      </article>
+      <article class="dl reveal" data-os="windows">
+        <header><svg><use href="#i-desktop"/></svg><div><h3>Windows</h3><small>x86_64 · Windows 10 y 11</small></div></header>
+        <ul>
+          <li><span class="disabled" aria-disabled="true">Instalador .exe firmado <span>Próximamente</span></span></li>
+          <li><span class="disabled" aria-disabled="true">Paquete .msi firmado <span>Próximamente</span></span></li>
+          <li><span class="disabled" aria-disabled="true">CLI y servidor .zip <span>Próximamente</span></span></li>
+        </ul>
+        <p>Los instaladores llevarán firma Authenticode. Mientras tanto se puede compilar desde el código fuente.</p>
+      </article>
+      <article class="dl reveal" data-os="mac">
+        <header><svg><use href="#i-desktop"/></svg><div><h3>macOS</h3><small>Universal · Apple Silicon e Intel</small></div></header>
+        <ul>
+          <li><span class="disabled" aria-disabled="true">Aplicación .dmg notarizada <span>Próximamente</span></span></li>
+          <li><span class="disabled" aria-disabled="true">CLI y servidor .tar.gz <span>Próximamente</span></span></li>
+        </ul>
+        <p>La aplicación estará firmada con Developer ID y notarizada por Apple, para abrirla sin avisos.</p>
+      </article>
+    </div>
+    <div class="docker">
+      <div class="code-card reveal">
+        <h3>Servidor de firma en Docker</h3>
+        <p>Firma trifásica, lotes y servlets de intercambio en el puerto 8080.</p>
+        <pre id="docker-server">docker run -d -p 8080:8080 -v afirma-data:/data ghcr.io/digiogithub/autofirma-server:0.2.0</pre>
+        <button class="copy" type="button" data-copy="docker-server">Copiar comando</button>
+      </div>
+      <div class="code-card reveal">
+        <h3>CLI en Docker</h3>
+        <p>Para firmar en integración continua o en servidores sin escritorio.</p>
+        <pre id="docker-cli">docker run --rm -v "$PWD:/work" ghcr.io/digiogithub/autofirma-cli:0.2.0 sign -i doc.pdf -o doc_firmado.pdf -format pades -store pkcs12:cert.p12 -password ******</pre>
+        <button class="copy" type="button" data-copy="docker-cli">Copiar comando</button>
+      </div>
+    </div>
+    <p class="checks">Comprueba la integridad con <a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.0/SHA256SUMS">SHA256SUMS</a>. Todas las versiones en <a href="https://github.com/digiogithub/autofirma/releases">GitHub Releases</a>. ¿Prefieres la versión oficial? Está en el <a href="https://firmaelectronica.gob.es/Home/Descargas.html" rel="noopener">portal de firma electrónica del Gobierno</a>.</p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section" id="preguntas">
+  <div class="wrap">
+    <span class="eyebrow">Preguntas frecuentes</span>
+    <h2 class="h2 reveal">Antes de instalar</h2>
+    <div class="faq">
+      <details>
+        <summary>¿Es la AutoFirma oficial?<svg><use href="#i-plus"/></svg></summary>
+        <p>No. Es un proyecto independiente de código abierto, sin relación con el Gobierno de España, la FNMT, el Centro de Transferencia de Tecnología ni ningún otro organismo. Reimplementa el comportamiento de la AutoFirma publicada por la Administración bajo licencia libre, para que las sedes que la usan funcionen con este cliente.</p>
+      </details>
+      <details>
+        <summary>¿Las firmas tienen validez legal?<svg><use href="#i-plus"/></svg></summary>
+        <p>La validez depende de tu certificado (por ejemplo, uno cualificado de la FNMT o el DNIe) y del formato, no del programa que lo usa. Las firmas siguen los estándares CAdES, PAdES y XAdES con la misma estructura que AutoFirma 1.9, y la propia AutoFirma oficial las verifica. Para trámites críticos, comprueba el resultado en el servicio de validación que indique el organismo.</p>
+      </details>
+      <details>
+        <summary>¿Funciona con la sede de la Agencia Tributaria, la Seguridad Social o mi ayuntamiento?<svg><use href="#i-plus"/></svg></summary>
+        <p>Las sedes que integran AutoFirma con <code>autoscript.js</code> lanzan el protocolo <code>afirma://</code>, y este cliente lo atiende de la misma forma, tanto por WebSocket como por los servicios de intercambio. Algunas sedes usan otros sistemas propios (como Cl@ve Firma o certificados en la nube) que no dependen de AutoFirma. Si encuentras una sede que falle, abre una incidencia en GitHub.</p>
+      </details>
+      <details>
+        <summary>¿Qué certificados puedo usar?<svg><use href="#i-plus"/></svg></summary>
+        <p>En Linux, los certificados importados en Firefox o en la base NSS que comparten Chrome y Chromium, el DNIe y otras tarjetas inteligentes por PKCS#11 (OpenSC), y ficheros PKCS#12 (.p12 o .pfx). En Windows y macOS, de momento, PKCS#12 y PKCS#11; el almacén del sistema llegará en una próxima versión.</p>
+      </details>
+      <details>
+        <summary>¿Puedo tenerla instalada junto a la AutoFirma oficial?<svg><use href="#i-plus"/></svg></summary>
+        <p>Sí, pero las dos registran el enlace <code>afirma://</code> y el navegador abrirá la última que se haya registrado. Para cambiar de una a otra basta con ejecutar <code>autofirma-desktop --install</code> o reinstalar la oficial.</p>
+      </details>
+      <details>
+        <summary>¿Necesito Java?<svg><use href="#i-plus"/></svg></summary>
+        <p>No. Es un ejecutable nativo escrito en Rust. No hace falta ningún entorno Java ni otras dependencias, salvo las bibliotecas NSS del sistema en Linux.</p>
+      </details>
+      <details>
+        <summary>¿Qué datos envía la aplicación?<svg><use href="#i-plus"/></svg></summary>
+        <p>Ninguno a terceros. No hay telemetría ni cuentas. La aplicación solo se comunica con tu navegador en 127.0.0.1 y con los servidores que indique la propia sede para la operación que has pedido. La clave privada no sale del almacén o la tarjeta: la firma se calcula dentro.</p>
+      </details>
+      <details>
+        <summary>¿Cuánto cuesta y bajo qué licencia se publica?<svg><use href="#i-plus"/></svg></summary>
+        <p>Es gratuita. El código se publica con licencia EUPL 1.2, la licencia pública de la Unión Europea, compatible con la licencia de la AutoFirma original (GPL 2.0 o EUPL 1.1).</p>
+      </details>
+      <details>
+        <summary>¿Cuándo estarán las versiones de Windows y macOS?<svg><use href="#i-plus"/></svg></summary>
+        <p>El código ya compila para ambos sistemas y el proceso de publicación firmada está preparado. Se publicarán en cuanto los instaladores firmados superen las pruebas. Mientras tanto se puede compilar desde el repositorio.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- Final CTA -->
+<section class="section-tight final">
+  <div class="wrap">
+    <div class="final-box reveal">
+      <div>
+        <h2>Vuelve a firmar en la sede<br>sin instalar Java</h2>
+        <p>Instala el paquete, ejecuta un comando y firma con tu certificado FNMT o tu DNIe desde el navegador de siempre.</p>
+        <ul>
+          <li><svg><use href="#i-check"/></svg>Gratis y de código abierto</li>
+          <li><svg><use href="#i-check"/></svg>Se desinstala con un comando</li>
+          <li><svg><use href="#i-check"/></svg>Sin telemetría ni registro</li>
+        </ul>
+      </div>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#descargas"><svg><use href="#i-download"/></svg>Descargar gratis</a>
+        <a class="btn btn-ghost" href="https://github.com/digiogithub/autofirma"><svg><use href="#i-code"/></svg>Ver el código</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="#inicio"><img src="assets/icon.png" alt="" width="24" height="24">autofirma <small>abierta</small></a>
+      <p class="disclaimer">Proyecto independiente de código abierto basado en AutoFirma, publicada por el Gobierno de España bajo licencia GPL 2.0 / EUPL 1.1. No está afiliado, patrocinado ni respaldado por el Gobierno de España, la FNMT ni ningún organismo público. AutoFirma, FNMT y DNIe se citan solo para describir la compatibilidad.</p>
+    </div>
+    <div>
+      <h4>Proyecto</h4>
+      <ul>
+        <li><a href="https://github.com/digiogithub/autofirma">Código fuente</a></li>
+        <li><a href="https://github.com/digiogithub/autofirma/releases">Versiones</a></li>
+        <li><a href="https://github.com/digiogithub/autofirma/issues">Incidencias</a></li>
+        <li><a href="https://github.com/digiogithub/autofirma/blob/main/docs/compatibility.md">Matriz de compatibilidad</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Legal</h4>
+      <ul>
+        <li><a href="aviso-legal.html">Aviso legal</a></li>
+        <li><a href="aviso-legal.html#privacidad">Privacidad y cookies</a></li>
+        <li><a href="https://github.com/digiogithub/autofirma/blob/main/LICENSE">Licencia EUPL 1.2</a></li>
+        <li><a href="https://firmaelectronica.gob.es/" rel="noopener">AutoFirma oficial</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/app.js" defer></script>
+</body>
+</html>
