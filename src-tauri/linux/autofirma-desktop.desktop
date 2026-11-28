@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Autofirma
+Comment=Firma electronica compatible con AutoFirma
+Exec=autofirma-desktop %u
+Icon={{icon}}
+Terminal=false
+Categories=Office;Utility;
+MimeType=x-scheme-handler/afirma;

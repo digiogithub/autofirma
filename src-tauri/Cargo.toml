@@ -1,28 +1,28 @@
 [package]
-name = "autofirma-tauri"
+name = "autofirma-desktop"
 version.workspace = true
 edition.workspace = true
-
-[lib]
-name = "autofirma_tauri"
-path = "src/lib.rs"
+description = "AutoFirma-compatible desktop signing client"
 
 [[bin]]
-name = "autofirma-tauri"
+name = "autofirma-desktop"
 path = "src/main.rs"
 
-[features]
-default = []
-tauri-app = ["dep:tauri"]
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-thiserror = "2"
-base64 = "0.22"
-openssl = { version = "0.10", features = ["vendored"] }
-tauri = { version = "2", optional = true }
-tungstenite = "0.24"
+afirma-core.workspace = true
+afirma-keystore.workspace = true
+afirma-signers.workspace = true
+afirma-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
 
 [dev-dependencies]
-tempfile = "3"
+tempfile.workspace = true
+tungstenite = "0.28"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pemfile = "2"

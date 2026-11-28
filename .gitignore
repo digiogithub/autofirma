@@ -1,3 +1,4 @@
 /target
 .claude/
 *.p12.tmp
+/src-tauri/gen/

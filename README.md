@@ -41,6 +41,14 @@ autofirma sign -i doc.pdf -o doc.signed.pdf -format pades \
 autofirma listaliases -store pkcs12:cert.p12 -password 1234
 ```
 
+Desktop:
+
+```sh
+autofirma-desktop --install     # once per user: local TLS CA, trust in NSS/Firefox, afirma:// handler
+autofirma-desktop               # local signing window
+# Browsers launch it as: autofirma-desktop "afirma://websocket?ports=...&v=4&idsession=..."
+```
+
 Server:
 
 ```sh
