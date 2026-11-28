@@ -2,6 +2,7 @@
 name = "autofirma-desktop"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 description = "AutoFirma-compatible desktop signing client"
 
 [[bin]]

@@ -6,6 +6,7 @@ resolver = "2"
 [workspace.package]
 version = "0.2.0"
 edition = "2021"
+license = "EUPL-1.2"
 
 [workspace.dependencies]
 afirma-core = { path = "crates/afirma-core" }

@@ -62,4 +62,6 @@ Details for each product are in `docs/`.
 
 ## License
 
-To be decided (see `docs/compatibility.md`). The original AutoFirma is dual licensed GPL-2.0+ / EUPL-1.1.
+[EUPL-1.2](LICENSE). The original AutoFirma is dual licensed GPL-2.0+ / EUPL-1.1; strings and
+tables copied from it for wire compatibility (error catalogues, MIME table) keep their origin
+noted in the source.
