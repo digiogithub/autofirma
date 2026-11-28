@@ -44,7 +44,16 @@ All of it is done by the shared script (dry run first):
 ```
 
 GitHub Actions must be enabled for the account (billing / spending limit) or the repository
-must be public; otherwise jobs are not started.
+must be public; otherwise jobs are not started (the repository is public since 2026-11-28).
+
+Notes from the first run (v0.2.1, 2026-11-28):
+
+- GitHub presents the immutable-ID subject (`repo:digiogithub@8157515/autofirma@1475883780:environment:release`);
+  only that federated credential exists for this repo. The shared Entra app is at its limit of
+  20 federated credentials.
+- The GHCR packages were first pushed by hand, so the repository was granted `Write` in each
+  package's "Manage Actions access" settings; without it the `docker` job gets `write_package` denied.
+- Jobs stage their files in `out/` (not `dist/`, which is the desktop frontend).
 
 ## Cutting a release
 
@@ -78,4 +87,4 @@ Local binaries need at least the glibc of the build machine; CI builds on ubuntu
 - Windows / macOS: the packages build, register `afirma://` (NSIS/MSI registry keys, `Info.plist`)
   and `--install` trusts the local CA in the OS store (the NSIS installer runs it). The native
   certificate stores (Windows CAPI/CNG, macOS Keychain) are not implemented yet: use PKCS#12
-  or PKCS#11 (smart cards) there. These builds have not been run yet.
+  or PKCS#11 (smart cards) there. First signed builds: v0.2.1.

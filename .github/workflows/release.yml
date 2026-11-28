@@ -85,18 +85,18 @@ jobs:
       - name: Package
         run: |
           set -euo pipefail
-          mkdir -p dist
+          mkdir -p out
           name="autofirma-${VERSION}-x86_64-unknown-linux-gnu"
-          mkdir "dist/$name"
-          cp target/release/autofirma target/release/autofirma-server LICENSE README.md "dist/$name/"
-          cp -r docker/config "dist/$name/"
-          tar -C dist -czf "dist/$name.tar.gz" "$name"
-          rm -rf "dist/$name"
-          cp target/release/bundle/deb/*.deb target/release/bundle/appimage/*.AppImage dist/
+          mkdir "out/$name"
+          cp target/release/autofirma target/release/autofirma-server LICENSE README.md "out/$name/"
+          cp -r docker/config "out/$name/"
+          tar -C out -czf "out/$name.tar.gz" "$name"
+          rm -rf "out/$name"
+          cp target/release/bundle/deb/*.deb target/release/bundle/appimage/*.AppImage out/
       - uses: actions/upload-artifact@v6
         with:
           name: dist-linux
-          path: dist/*
+          path: out/*
           if-no-files-found: error
 
   macos:
@@ -181,18 +181,18 @@ jobs:
       - name: Package
         run: |
           set -euo pipefail
-          mkdir -p dist
+          mkdir -p out
           name="autofirma-${VERSION}-universal-apple-darwin"
-          mkdir "dist/$name"
-          cp target/universal/autofirma target/universal/autofirma-server LICENSE README.md "dist/$name/"
-          cp -r docker/config "dist/$name/"
-          tar -C dist -czf "dist/$name.tar.gz" "$name"
-          rm -rf "dist/$name"
-          cp target/universal-apple-darwin/release/bundle/dmg/*.dmg dist/
+          mkdir "out/$name"
+          cp target/universal/autofirma target/universal/autofirma-server LICENSE README.md "out/$name/"
+          cp -r docker/config "out/$name/"
+          tar -C out -czf "out/$name.tar.gz" "$name"
+          rm -rf "out/$name"
+          cp target/universal-apple-darwin/release/bundle/dmg/*.dmg out/
       - uses: actions/upload-artifact@v6
         with:
           name: dist-macos
-          path: dist/*
+          path: out/*
           if-no-files-found: error
 
   windows:
@@ -276,20 +276,20 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          New-Item -ItemType Directory -Force -Path out | Out-Null
           $name = "autofirma-$env:VERSION-x86_64-pc-windows-msvc"
-          New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
-          Copy-Item target/release/autofirma.exe, target/release/autofirma-server.exe, LICENSE, README.md "dist/$name/"
-          Copy-Item -Recurse docker/config "dist/$name/config"
-          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip" -Force
-          Remove-Item -Recurse -Force "dist/$name"
-          Copy-Item target/installers/* dist/
+          New-Item -ItemType Directory -Force -Path "out/$name" | Out-Null
+          Copy-Item target/release/autofirma.exe, target/release/autofirma-server.exe, LICENSE, README.md "out/$name/"
+          Copy-Item -Recurse docker/config "out/$name/config"
+          Compress-Archive -Path "out/$name" -DestinationPath "out/$name.zip" -Force
+          Remove-Item -Recurse -Force "out/$name"
+          Copy-Item target/installers/* out/
 
       - name: Verify the signatures
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $files = @(Get-ChildItem target/release/*.exe) + @(Get-ChildItem dist/*.exe, dist/*.msi -ErrorAction SilentlyContinue)
+          $files = @(Get-ChildItem target/release/*.exe) + @(Get-ChildItem out/*.exe, out/*.msi -ErrorAction SilentlyContinue)
           $bad = 0
           foreach ($f in $files) {
             $sig = Get-AuthenticodeSignature $f.FullName
@@ -304,7 +304,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: dist-windows
-          path: dist/*
+          path: out/*
           if-no-files-found: error
 
   docker:
@@ -368,18 +368,18 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           pattern: dist-* # unsigned intermediates never match
-          path: dist
+          path: out
           merge-multiple: true
-      - run: cd dist && sha256sum * > SHA256SUMS
+      - run: cd out && sha256sum * > SHA256SUMS
       - name: Create (draft) release or update the existing one
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber dist/*
+            gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber out/*
           else
             flags=(--draft --generate-notes --verify-tag)
             [ "${{ needs.meta.outputs.prerelease }}" = "true" ] && flags+=(--prerelease)
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" "${flags[@]}" dist/*
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" "${flags[@]}" out/*
           fi

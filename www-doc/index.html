@@ -27,7 +27,7 @@
     "applicationCategory": "SecurityApplication",
     "operatingSystem": "Linux, Windows, macOS",
     "license": "https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12",
-    "softwareVersion": "0.2.0",
+    "softwareVersion": "0.2.1",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
     "codeRepository": "https://github.com/digiogithub/autofirma"
   }
@@ -93,7 +93,7 @@
       </div>
       <div class="proof" aria-label="Datos de compatibilidad">
         <div><b>91 de 91</b><span>pruebas cruzadas con AutoFirma 1.9 oficial</span></div>
-        <div><b>6,4 MB</b><span>paquete .deb, frente a 69 MB del original</span></div>
+        <div><b>6,6 MB</b><span>paquete .deb, frente a 69 MB del original</span></div>
         <div><b>0</b><span>dependencias de Java</span></div>
       </div>
     </div>
@@ -137,7 +137,7 @@
         <h3>Binario nativo escrito en Rust</h3>
         <ul>
           <li><svg><use href="#i-check"/></svg>Un ejecutable por sistema, sin Java ni máquina virtual</li>
-          <li><svg><use href="#i-check"/></svg>Paquete .deb de 6,4 MB con escritorio, CLI y servidor aparte</li>
+          <li><svg><use href="#i-check"/></svg>Paquete .deb de 6,6 MB con escritorio, CLI y servidor aparte</li>
           <li><svg><use href="#i-check"/></svg>Servidor de firma trifásica y por lotes compatible, listo para Docker</li>
           <li><svg><use href="#i-check"/></svg>Código abierto con licencia EUPL 1.2, auditable por cualquiera</li>
         </ul>
@@ -204,7 +204,7 @@
         <span class="n">01</span>
         <h3>Instala el paquete</h3>
         <p>Descarga el paquete de tu sistema. En Linux, el .deb añade las dependencias de NSS necesarias.</p>
-        <pre>sudo apt install ./autofirma-desktop_0.2.0_amd64.deb</pre>
+        <pre>sudo apt install ./autofirma-desktop_0.2.1_amd64.deb</pre>
       </li>
       <li class="step reveal">
         <span class="n">02</span>
@@ -261,7 +261,7 @@
 
 <span class="c"># o con Docker</span>
 <span class="k">docker</span> run -p 8080:8080 -v afirma-data:/data \
-  ghcr.io/digiogithub/autofirma-server:0.2.0</pre>
+  ghcr.io/digiogithub/autofirma-server:0.2.1</pre>
         </div>
       </div>
     </div>
@@ -294,52 +294,52 @@
 <!-- Downloads -->
 <section class="section" id="descargas">
   <div class="wrap">
-    <span class="eyebrow">Descargas · versión 0.2.0</span>
+    <span class="eyebrow">Descargas · versión 0.2.1</span>
     <h2 class="h2 reveal">Descarga la versión para tu sistema</h2>
     <p class="lead reveal">Gratis y sin registro. Puedes desinstalarla en cualquier momento con <code>autofirma-desktop --uninstall</code> y eliminar el paquete.</p>
     <div class="downloads">
       <article class="dl reveal" data-os="linux">
-        <header><svg><use href="#i-desktop"/></svg><div><h3>Linux</h3><small>x86_64 · Ubuntu 24.04, Debian 13 y derivadas</small></div></header>
+        <header><svg><use href="#i-desktop"/></svg><div><h3>Linux</h3><small>x86_64 · Ubuntu 22.04, Debian 12 o posteriores</small></div></header>
         <ul>
-          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.0/autofirma-desktop_0.2.0_amd64.deb">Escritorio .deb <span>6,4 MB</span></a></li>
-          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.0/autofirma-desktop_0.2.0_amd64.AppImage">Escritorio AppImage <span>86,5 MB</span></a></li>
-          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.0/autofirma-0.2.0-x86_64-linux.tar.gz">CLI y servidor .tar.gz <span>4,6 MB</span></a></li>
+          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.1/autofirma-desktop_0.2.1_amd64.deb">Escritorio .deb <span>6,6 MB</span></a></li>
+          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.1/autofirma-desktop_0.2.1_amd64.AppImage">Escritorio AppImage <span>84,5 MB</span></a></li>
+          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.1/autofirma-0.2.1-x86_64-unknown-linux-gnu.tar.gz">CLI y servidor .tar.gz <span>5,3 MB</span></a></li>
         </ul>
-        <p>Requiere glibc 2.39 o superior. El .deb instala <code>libnss3-tools</code> para configurar los navegadores.</p>
+        <p>Requiere glibc 2.34 o superior. El .deb instala <code>libnss3-tools</code> para configurar los navegadores.</p>
       </article>
       <article class="dl reveal" data-os="windows">
         <header><svg><use href="#i-desktop"/></svg><div><h3>Windows</h3><small>x86_64 · Windows 10 y 11</small></div></header>
         <ul>
-          <li><span class="disabled" aria-disabled="true">Instalador .exe firmado <span>Próximamente</span></span></li>
-          <li><span class="disabled" aria-disabled="true">Paquete .msi firmado <span>Próximamente</span></span></li>
-          <li><span class="disabled" aria-disabled="true">CLI y servidor .zip <span>Próximamente</span></span></li>
+          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.1/autofirma-desktop_0.2.1_x64-setup.exe">Instalador .exe <span>4,0 MB</span></a></li>
+          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.1/autofirma-desktop_0.2.1_x64_en-US.msi">Paquete .msi <span>5,9 MB</span></a></li>
+          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.1/autofirma-0.2.1-x86_64-pc-windows-msvc.zip">CLI y servidor .zip <span>4,8 MB</span></a></li>
         </ul>
-        <p>Los instaladores llevarán firma Authenticode. Mientras tanto se puede compilar desde el código fuente.</p>
+        <p>Ejecutables e instaladores con firma Authenticode. El instalador registra <code>afirma://</code> y confía la CA local. Certificados: PKCS#12 y PKCS#11 por ahora.</p>
       </article>
       <article class="dl reveal" data-os="mac">
         <header><svg><use href="#i-desktop"/></svg><div><h3>macOS</h3><small>Universal · Apple Silicon e Intel</small></div></header>
         <ul>
-          <li><span class="disabled" aria-disabled="true">Aplicación .dmg notarizada <span>Próximamente</span></span></li>
-          <li><span class="disabled" aria-disabled="true">CLI y servidor .tar.gz <span>Próximamente</span></span></li>
+          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.1/autofirma-desktop_0.2.1_universal.dmg">Aplicación .dmg <span>12,0 MB</span></a></li>
+          <li><a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.1/autofirma-0.2.1-universal-apple-darwin.tar.gz">CLI y servidor .tar.gz <span>9,6 MB</span></a></li>
         </ul>
-        <p>La aplicación estará firmada con Developer ID y notarizada por Apple, para abrirla sin avisos.</p>
+        <p>Firmada con Developer ID y notarizada por Apple. Tras instalarla, ejecuta <code>--install</code> una vez para confiar la CA local.</p>
       </article>
     </div>
     <div class="docker">
       <div class="code-card reveal">
         <h3>Servidor de firma en Docker</h3>
         <p>Firma trifásica, lotes y servlets de intercambio en el puerto 8080.</p>
-        <pre id="docker-server">docker run -d -p 8080:8080 -v afirma-data:/data ghcr.io/digiogithub/autofirma-server:0.2.0</pre>
+        <pre id="docker-server">docker run -d -p 8080:8080 -v afirma-data:/data ghcr.io/digiogithub/autofirma-server:0.2.1</pre>
         <button class="copy" type="button" data-copy="docker-server">Copiar comando</button>
       </div>
       <div class="code-card reveal">
         <h3>CLI en Docker</h3>
         <p>Para firmar en integración continua o en servidores sin escritorio.</p>
-        <pre id="docker-cli">docker run --rm -v "$PWD:/work" ghcr.io/digiogithub/autofirma-cli:0.2.0 sign -i doc.pdf -o doc_firmado.pdf -format pades -store pkcs12:cert.p12 -password ******</pre>
+        <pre id="docker-cli">docker run --rm -v "$PWD:/work" ghcr.io/digiogithub/autofirma-cli:0.2.1 sign -i doc.pdf -o doc_firmado.pdf -format pades -store pkcs12:cert.p12 -password ******</pre>
         <button class="copy" type="button" data-copy="docker-cli">Copiar comando</button>
       </div>
     </div>
-    <p class="checks">Comprueba la integridad con <a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.0/SHA256SUMS">SHA256SUMS</a>. Todas las versiones en <a href="https://github.com/digiogithub/autofirma/releases">GitHub Releases</a>. ¿Prefieres la versión oficial? Está en el <a href="https://firmaelectronica.gob.es/Home/Descargas.html" rel="noopener">portal de firma electrónica del Gobierno</a>.</p>
+    <p class="checks">Comprueba la integridad con <a href="https://github.com/digiogithub/autofirma/releases/download/v0.2.1/SHA256SUMS">SHA256SUMS</a>. Todas las versiones en <a href="https://github.com/digiogithub/autofirma/releases">GitHub Releases</a>. ¿Prefieres la versión oficial? Está en el <a href="https://firmaelectronica.gob.es/Home/Descargas.html" rel="noopener">portal de firma electrónica del Gobierno</a>.</p>
   </div>
 </section>
 
@@ -382,8 +382,8 @@
         <p>Es gratuita. El código se publica con licencia EUPL 1.2, la licencia pública de la Unión Europea, compatible con la licencia de la AutoFirma original (GPL 2.0 o EUPL 1.1).</p>
       </details>
       <details>
-        <summary>¿Cuándo estarán las versiones de Windows y macOS?<svg><use href="#i-plus"/></svg></summary>
-        <p>El código ya compila para ambos sistemas y el proceso de publicación firmada está preparado. Se publicarán en cuanto los instaladores firmados superen las pruebas. Mientras tanto se puede compilar desde el repositorio.</p>
+        <summary>¿Qué diferencias hay entre Linux, Windows y macOS?<svg><use href="#i-plus"/></svg></summary>
+        <p>Los tres sistemas firman los mismos formatos y atienden el protocolo de las sedes. En Linux se usan los certificados de Firefox, Chrome y el DNIe directamente. En Windows y macOS, por ahora, se usan ficheros PKCS#12 y tarjetas por PKCS#11; el almacén de certificados del sistema llegará en una próxima versión.</p>
       </details>
     </div>
   </div>
