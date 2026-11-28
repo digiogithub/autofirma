@@ -1,6 +1,6 @@
 //! Format names and dispatch, like `AOSignerFactory`.
 
-use crate::{cades, pades, CounterSignTarget};
+use crate::{cades, pades, xades, CounterSignTarget};
 use afirma_core::{mime, Error, ExtraParams, Result, SignatureAlgorithm, SignerKey};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -92,6 +92,9 @@ impl SignFormat {
         if cades::is_cades(data) {
             return Some(Self::Cades);
         }
+        if xades::is_xades(data) {
+            return Some(Self::Xades);
+        }
         if pades::is_signed_pdf(data) {
             return Some(Self::Pades);
         }
@@ -112,6 +115,7 @@ pub fn sign(format: SignFormat, data: &[u8], key: &dyn SignerKey, algo: Signatur
     match format {
         SignFormat::Cades => cades::sign(data, key, algo, params),
         SignFormat::Pades => pades::sign(data, key, algo, params),
+        SignFormat::Xades => xades::sign(data, key, algo, params),
         other => Err(unsupported(other)),
     }
 }
@@ -120,6 +124,7 @@ pub fn cosign(format: SignFormat, signature: &[u8], data: Option<&[u8]>, key: &d
     match format {
         SignFormat::Cades => cades::cosign(signature, data, key, algo, params),
         SignFormat::Pades => pades::cosign(signature, key, algo, params),
+        SignFormat::Xades => xades::cosign(signature, key, algo, params),
         other => Err(unsupported(other)),
     }
 }
@@ -127,6 +132,7 @@ pub fn cosign(format: SignFormat, signature: &[u8], data: Option<&[u8]>, key: &d
 pub fn countersign(format: SignFormat, signature: &[u8], target: CounterSignTarget, key: &dyn SignerKey, algo: SignatureAlgorithm, params: &ExtraParams) -> Result<Vec<u8>> {
     match format {
         SignFormat::Cades => cades::countersign(signature, target, key, algo, params),
+        SignFormat::Xades => xades::countersign(signature, target, key, algo, params),
         other => Err(unsupported(other)),
     }
 }

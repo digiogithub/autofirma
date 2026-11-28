@@ -7,6 +7,8 @@ pub mod pades;
 
 pub use format::SignFormat;
 pub mod policy;
+pub mod xades;
+pub mod xml;
 
 /// Countersignature targets (`CounterSignTarget` in the original).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
