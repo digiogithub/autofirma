@@ -14,8 +14,11 @@ Three products share one Rust core:
 | CLI | `autofirma` | Headless signing (servers, Docker); original AutoFirma CLI syntax |
 | Server | `autofirma-server` | Triphase `SignatureService`, batch `/presign` + `/postsign`, storage / retrieve servlets |
 
-Status: under active development. See `docs/compatibility.md` for the feature matrix
-(what is required vs planned) and `docs/architecture.md` for the design.
+Status: first complete version (Linux). CAdES, PAdES, XAdES and FacturaE signatures are
+cross-validated against the official AutoFirma 1.9 (it verifies ours, and both multisign each
+other's signatures); the official Java triphase and batch clients work against
+`autofirma-server`. See `docs/compatibility.md` for the feature matrix and the implementation
+status, and `docs/architecture.md` for the design.
 
 ## Requirements
 
@@ -36,10 +39,21 @@ cargo test --workspace                  # tests
 CLI (same syntax as the original `autofirma.jar`):
 
 ```sh
-autofirma sign -i doc.pdf -o doc.signed.pdf -format pades \
+autofirma sign -i doc.pdf -o doc_signed.pdf -format pades \
   -store pkcs12:cert.p12 -password 1234 -alias myalias
+autofirma sign -i doc.xml -o doc.xsig -format xades -store auto -filter 'subject.contains:GARCIA' \
+  -config 'format=XAdES Enveloped\nexpPolicy=FirmaAGE'
 autofirma listaliases -store pkcs12:cert.p12 -password 1234
+autofirma verify -i doc.xsig
+autofirma sign -i ./docs -o ./signed -r -store pkcs12:cert.p12 -password 1234 -alias myalias
+autofirma batchsign -i batch.json -preurl https://srv/presign -posturl https://srv/postsign \
+  -store pkcs12:cert.p12 -password 1234 -alias myalias
+autofirma protocol 'afirma://sign?op=sign&format=CAdES&algorithm=SHA256withRSA&dat=...' \
+  -store pkcs12:cert.p12 -password 1234
 ```
+
+Stores: `auto` (Linux: shared NSS database `~/.pki/nssdb`), `mozilla` (Firefox profile),
+`dni` (DNIe through OpenSC), `pkcs11:<module.so>`, `pkcs12:<file>`.
 
 Desktop:
 
@@ -52,10 +66,24 @@ autofirma-desktop               # local signing window
 Server:
 
 ```sh
-autofirma-server --listen 0.0.0.0:8080 --config-dir ./config
-# or
-docker build -f docker/Dockerfile.server -t autofirma-server .
-docker run -p 8080:8080 autofirma-server
+autofirma-server --listen 0.0.0.0:8080 --config-dir ./docker/config
+```
+
+Endpoints (also under the original WAR contexts `/afirma-server-triphase-signer`,
+`/afirma-signature-storage`, `/afirma-signature-retriever`): `/SignatureService`,
+`/presign`, `/postsign`, `/version`, `/StorageService`, `/RetrieveService`.
+Configuration: `tps_config.properties` and `intermediate_config.properties` with the keys of
+the original (see `docker/config/`); any key can be overridden with `AFIRMA_<KEY>`.
+
+Docker:
+
+```sh
+docker build -f docker/Dockerfile --target server -t autofirma-server .
+docker run -p 8080:8080 -v afirma-data:/data autofirma-server
+docker build -f docker/Dockerfile --target cli -t autofirma-cli .
+docker run --rm -v "$PWD:/work" autofirma-cli sign -i doc.pdf -o doc_signed.pdf \
+  -format pades -store pkcs12:cert.p12 -password 1234 -alias myalias
+docker compose -f docker/compose.yaml up -d
 ```
 
 Details for each product are in `docs/`.

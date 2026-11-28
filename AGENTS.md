@@ -20,7 +20,7 @@ on the original (with source file references) in `docs/reference/`.
 - `crates/afirma-cli`: `autofirma` binary.
 - `src-tauri/` (package `autofirma-desktop`), `dist/`: desktop app (Tauri 2) and its static
   frontend (`index.html` local signing, `dialog.html` certificate/password dialogs).
-- `docker/`: Dockerfiles.
+- `docker/`: multi-target `Dockerfile` (`server`, `cli`), default `config/`, `compose.yaml`.
 - `tests/interop/`: cross-validation against the official Java jar.
 
 ## Commands
@@ -33,7 +33,14 @@ cargo fmt --all
 tests/interop/run.sh        # needs java + official jar (AFIRMA_JAR)
 cargo build -p autofirma-desktop                     # desktop (needs WebKitGTK 4.1)
 AFIRMA_DESKTOP_SMOKE=1 xvfb-run -a cargo test -p autofirma-desktop --test smoke
+docker build -f docker/Dockerfile --target server -t autofirma-server .   # or --target cli
+tests/docker/smoke.sh       # builds both images and signs through them
 ```
+
+Interop suites (`tests/interop/*.sh`): cades, pades, xades, facturae, cli (parity of output and
+exit codes), server (official Java triphase/batch clients against `autofirma-server`). Test
+servers listen on `127.0.0.2` because the original client refuses exactly `localhost` and
+`127.0.0.1` for remote services.
 
 The desktop crate needs Tauri system libraries; it is excluded from `default-members` so the
 commands above work on headless machines.

@@ -74,11 +74,11 @@ server.
 | PKCS#11 | `cryptoki` | NSS softokn, OpenSC (DNIe), SoftHSM for tests |
 | DES / AES / HMAC | `des`, `aes`, `cbc`, `hmac` | Servlet ciphers and triphase HMAC |
 | PDF | `lopdf` for parsing + own incremental-update writer | Byte-exact ByteRange control |
-| XML | `roxmltree` / own writer + C14N (pure Rust; `bergshamra`/`xml-sec` evaluated, own implementation if they do not fit) | Inclusive C14N 1.0 is the AutoFirma default |
+| XML | Own parser (keeps prefixes, spans, encoding) + own Canonical XML 1.0 inclusive/exclusive, cross-checked with `xmllint --c14n` | Enveloped signatures are inserted without rewriting the original text |
 | HTTP server | `axum` + `tokio` | Server endpoints |
-| HTTP client | `reqwest` (rustls) | Triphase/batch/servlet client |
-| WebSocket | `tokio-tungstenite` + `tokio-rustls` | wss on 127.0.0.1 |
-| ZIP | `zip` | ASiC-S |
+| HTTP client | `ureq` (rustls, blocking) | Triphase/batch/servlet client; operations run on worker threads |
+| WebSocket | `tungstenite` + `rustls` (thread per connection) | wss on 127.0.0.1; local CA generated with `rcgen` |
+| ZIP | `zip` (planned) | ASiC-S |
 | CLI | `clap` with a custom front end for the original `-option` syntax | Original syntax uses single-dash long options |
 
 The previous prototype used OpenSSL (vendored). The core drops it: pure Rust builds are
@@ -99,9 +99,9 @@ simpler for Windows/macOS and for static Docker images.
 ## CLI
 
 - `autofirma sign|cosign|countersign|listaliases|verify|batchsign` with the original options.
-- Extras: `autofirma batch` (JSON batch against a server), `autofirma serve` is **not** in the CLI
-  (the server is its own binary), `autofirma protocol <afirma://...>` (headless invocation for
-  tests).
+- Extras: directory input (`-i dir -o outdir [-r]`), JSON batches in `batchsign`, and
+  `autofirma protocol <afirma://...>` (headless web invocation, handy for scripts and tests).
+  The server is its own binary.
 - Keystores: `-store pkcs12:<file>`, `-store pkcs11:<lib>`, `-store auto` (NSS on Linux).
 
 ## Server
@@ -119,10 +119,11 @@ simpler for Windows/macOS and for static Docker images.
 
 ## Docker
 
-- `docker/Dockerfile.server`: multi-stage, `rust` builder -> `debian:stable-slim` (or distroless),
-  non-root user, `EXPOSE 8080`, config + data volumes.
-- `docker/Dockerfile.cli`: same builder, entrypoint `autofirma`.
-- `docker/compose.yaml`: server + example config.
+- `docker/Dockerfile`, targets `server` and `cli`: `rust:1-bookworm` builder ->
+  `debian:bookworm-slim`, non-root user, `/data` volume, default configuration in `/config`
+  (`AFIRMA_CONFIG_PATH`), `EXPOSE 8080`. The CLI image adds NSS and OpenSC for mounted
+  NSS databases and smart cards.
+- `docker/compose.yaml`: server service with a data volume.
 
 ## Testing strategy
 

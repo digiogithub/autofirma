@@ -1,0 +1,17 @@
+services:
+  autofirma-server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: server
+    image: autofirma-server
+    ports:
+      - "8080:8080"
+    environment:
+      AFIRMA_VERIFICATION_KEY: ${AFIRMA_VERIFICATION_KEY:-}
+    volumes:
+      - autofirma-data:/data
+    restart: unless-stopped
+
+volumes:
+  autofirma-data:

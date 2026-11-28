@@ -180,3 +180,4 @@ for PDF, by poppler `pdfsig`.
 | Triphase and JSON batch clients (desktop/CLI, `*tri` formats, `afirma://batch`) | Done (against our server; the Java server is not runnable offline) |
 | CLI (`sign`, `cosign`, `countersign`, `listaliases`, `verify`, `batchsign` JSON) | Done; output and exit codes match the original (14 parity checks) |
 | CLI extras: directory input (`-r`), `protocol <afirma://...>` headless | Done |
+| Docker images `server` (33 MB) and `cli` (40 MB) | Done (`tests/docker/smoke.sh`) |
