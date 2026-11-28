@@ -9,13 +9,14 @@ pub fn validate_url(
     invalid: &'static str,
     local: &'static str,
 ) -> Result<String, ProtocolError> {
-    let u = url.trim();
+    let decoded = crate::url::url_decode(url.trim());
+    let u = decoded.as_str();
     let lower = u.to_ascii_lowercase();
     if !(lower.starts_with("http://") || lower.starts_with("https://")) || u.contains('?') || u.contains('=') {
         return Err(ProtocolError::with_detail(invalid, u.to_string()));
     }
     let host = lower.split("://").nth(1).unwrap_or("").split(['/', ':']).next().unwrap_or("");
-    if host == "localhost" || host == "127.0.0.1" || host == "[::1]" {
+    if host == "localhost" || host == "127.0.0.1" {
         return Err(ProtocolError::with_detail(local, u.to_string()));
     }
     Ok(u.to_string())

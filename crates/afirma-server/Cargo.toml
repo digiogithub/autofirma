@@ -1,0 +1,24 @@
+[package]
+name = "afirma-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "autofirma-server"
+path = "src/main.rs"
+
+[dependencies]
+afirma-core.workspace = true
+afirma-signers.workspace = true
+afirma-batch.workspace = true
+serde_json.workspace = true
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "fs"] }
+time.workspace = true
+
+[dev-dependencies]
+afirma-keystore.workspace = true
+afirma-protocol.workspace = true
+tempfile.workspace = true
+ureq = "3"

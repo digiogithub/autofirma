@@ -147,7 +147,11 @@ Priority legend:
 6. **PAdES** does not add the ESIC developer extension nor the XMP sign history, and does not
    reuse an existing empty signature field (`signatureField` creates a new field); obfuscation
    of identifiers in the visible text (`obfuscateCertText`) is not applied yet.
-7. **Quirks** of the original server (ERR-14 shape, missing batch `format` -> 500, serial
+7. **FileSystemDocumentManager rollback** deletes the produced signature in `outdir`; the
+   original deletes the input file in `indir`.
+8. **Legacy XML batches** (`afirma://batch` without `jsonbatch`, `batchsign` CLI) are not
+   implemented yet: the original server repository does not implement them either.
+9. **Quirks** of the original server (ERR-14 shape, missing batch `format` -> 500, serial
    result quirk) are reproduced where a client could depend on them; each is listed in
    `reference/server.md` and covered by a test.
 
@@ -166,5 +170,12 @@ for PDF, by poppler `pdfsig`.
 | NONE (PKCS#1) | Done |
 | Verification (integrity of CAdES/PAdES/XAdES/FacturaE) | Done, validates the Java golden signatures |
 | Pre/post (triphase) split for CAdES, PAdES, XAdES, FacturaE | Done in the signers; protocol in M3 |
-| PKCS#12 keystore | Done |
+| PKCS#12, PKCS#11 (OpenSC/DNIe), NSS shared DB and Firefox profiles | Done (NSS tested with a temporary DB) |
+| `afirma://` protocol: URL/XML params, versions, AF/SAF errors, DES/AES, servlet mode, sticky, filters | Done (unit + e2e tests) |
+| wss WebSocket server (echo, idsession, async `#wait`/`getresult`) | Done (e2e over TLS, desktop smoke test under Xvfb) |
+| Desktop app (protocol mode, dialogs, local signing, per-user install) | Done (Linux) |
+| Triphase server `SignatureService` (all formats, HMAC, error codes) | Done; the official Java triphase clients sign against it |
+| JSON batch server `/presign` `/postsign` (serial, concurrent, stoponerror, rollback) | Done; the official Java `BatchSigner.signJSON` works against it |
+| StorageService / RetrieveService | Done |
+| Triphase and JSON batch clients (desktop/CLI, `*tri` formats, `afirma://batch`) | Done (against our server; the Java server is not runnable offline) |
 | CLI (`sign`, `cosign`, `countersign`, `listaliases`, `verify`) | Done for PKCS#12; filters and other stores in M2/M4 |

@@ -13,6 +13,7 @@ afirma-core = { path = "crates/afirma-core" }
 afirma-keystore = { path = "crates/afirma-keystore" }
 afirma-signers = { path = "crates/afirma-signers" }
 afirma-protocol = { path = "crates/afirma-protocol" }
+afirma-batch = { path = "crates/afirma-batch" }
 thiserror = "2"
 base64 = "0.22"
 serde = { version = "1", features = ["derive"] }

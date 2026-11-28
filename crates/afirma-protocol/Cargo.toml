@@ -8,6 +8,7 @@ license.workspace = true
 afirma-core.workspace = true
 afirma-keystore.workspace = true
 afirma-signers.workspace = true
+afirma-batch.workspace = true
 thiserror.workspace = true
 serde_json.workspace = true
 des = "0.9"

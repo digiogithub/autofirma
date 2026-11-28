@@ -166,7 +166,7 @@ impl Dispatcher {
                     .join("|");
                 Ok(Outcome { fields: Vec::new(), plain: Some(text), url_safe: false })
             }
-            Operation::Batch => Err(ProtocolError::with_detail(errors::UNSUPPORTED_OPERATION, "batch")),
+            Operation::Batch => self.batch(req),
             Operation::WebSocket | Operation::Service | Operation::GetResult => {
                 Err(ProtocolError::new(errors::UNSUPPORTED_OPERATION))
             }
@@ -178,9 +178,7 @@ impl Dispatcher {
         let algorithm = req.get("algorithm").ok_or_else(|| ProtocolError::new(errors::ALGORITHM_NOT_FOUND))?;
         let algo = SignatureAlgorithm::parse(algorithm).map_err(|_| ProtocolError::new(errors::UNSUPPORTED_ALGORITHM))?;
         let mut params = extra_params(req);
-        if format_name.to_ascii_lowercase().ends_with("tri") {
-            return Err(ProtocolError::with_detail(errors::UNSUPPORTED_FORMAT, "trifasica pendiente (M3)"));
-        }
+        let triphase = format_name.to_ascii_lowercase().ends_with("tri");
         let mut input_filename = None;
         let mut data = match req.get("dat") {
             Some(d) => data::resolve_dat(d, req.get("gzip").is_some_and(|g| g.eq_ignore_ascii_case("true")))?,
@@ -221,12 +219,31 @@ impl Dispatcher {
         }
         let entry = self.select(req, &params, errors::NO_CERTS_SIGNING)?;
         let key = entry.key.as_ref();
-        let signature = match op {
+        let signature = if triphase {
+            let server = params
+                .get_trimmed("serverUrl")
+                .ok_or_else(|| ProtocolError::with_detail(errors::INVALID_FORMAT_FILE, "falta serverUrl para la firma trifasica"))?
+                .to_string();
+            // Name sent by each original triphase client.
+            let wire = match format {
+                SignFormat::Pades => "pades".to_string(),
+                f => f.name().to_string(),
+            };
+            let cop = match op {
+                Operation::Sign => afirma_batch::CryptoOp::Sign,
+                Operation::Cosign => afirma_batch::CryptoOp::Cosign,
+                _ => afirma_batch::CryptoOp::Countersign,
+            };
+            afirma_batch::client::triphase_sign(&server, &wire, cop, &data, key, algo, &params)
+                .map_err(|e| ProtocolError::with_detail(errors::SIGNING_ERROR, e.to_string()))?
+        } else {
+            match op {
             Operation::Sign => ops::sign(format, &data, key, algo, &params),
             Operation::Cosign => ops::cosign(format, &data, None, key, algo, &params),
             _ => ops::countersign(format, &data, CounterSignTarget::from_param(params.get("target")), key, algo, &params),
-        }
-        .map_err(|e| errors::from_core(&e))?;
+            }
+            .map_err(|e| errors::from_core(&e))?
+        };
         if save {
             let mut fr = file_request(req);
             if fr.filename.is_none() {
@@ -241,6 +258,32 @@ impl Dispatcher {
             }
         }
         Ok(Outcome { fields, plain: None, url_safe: true })
+    }
+
+    fn batch(&self, req: &Request) -> Result<Outcome, ProtocolError> {
+        let dat = req.get("dat").ok_or_else(|| ProtocolError::new(errors::DATA_NOT_FOUND))?;
+        let definition = data::resolve_dat(dat, false)?;
+        let json = req.get("jsonbatch").is_some_and(|v| v.eq_ignore_ascii_case("true"))
+            || definition.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'{');
+        if !json {
+            return Err(ProtocolError::with_detail(errors::UNSUPPORTED_OPERATION, "lote XML"));
+        }
+        if req.get("localBatchProcess").is_some_and(|v| v.eq_ignore_ascii_case("true")) {
+            return Err(ProtocolError::new(errors::INTERNAL_LOCAL_BATCH));
+        }
+        let pre = req.get("batchpresignerurl").ok_or_else(|| ProtocolError::new(errors::PRESIGN_BATCH_URL_NOT_FOUND))?;
+        let post = req.get("batchpostsignerurl").ok_or_else(|| ProtocolError::new(errors::POSTSIGN_BATCH_URL_NOT_FOUND))?;
+        let pre = servlet::validate_url(pre, errors::INVALID_PRESIGN_BATCH_URL, errors::LOCAL_PRESIGN_BATCH_URL)?;
+        let post = servlet::validate_url(post, errors::INVALID_POSTSIGN_BATCH_URL, errors::LOCAL_POSTSIGN_BATCH_URL)?;
+        let params = extra_params(req);
+        let entry = self.select(req, &params, errors::NO_CERTS_BATCH)?;
+        let result = afirma_batch::client::sign_batch(&definition, &pre, &post, entry.key.as_ref())
+            .map_err(|e| ProtocolError::with_detail(errors::BATCH_PRESIGN_COMMUNICATION, e.to_string()))?;
+        let mut fields = vec![result.into_bytes()];
+        if req.get("needcert").is_some_and(|v| v.eq_ignore_ascii_case("true")) {
+            fields.push(entry.certificate().der().to_vec());
+        }
+        Ok(Outcome { fields, plain: None, url_safe: false })
     }
 
     fn select(&self, req: &Request, params: &ExtraParams, no_certs: &'static str) -> Result<KeyEntry, ProtocolError> {
