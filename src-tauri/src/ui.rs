@@ -183,9 +183,11 @@ impl Interaction for DesktopUi {
                 &exts,
             );
         }
-        if let Some(dir) = &req.current_dir {
-            d = d.set_directory(dir);
-        }
+        // Like the original (JFileChooser), start in the user's home, not the process cwd.
+        d = match &req.current_dir {
+            Some(dir) => d.set_directory(dir),
+            None => d.set_directory(crate::install::home()),
+        };
         let paths: Vec<std::path::PathBuf> = if req.multiple {
             d.blocking_pick_files()
                 .unwrap_or_default()
@@ -230,6 +232,10 @@ impl Interaction for DesktopUi {
                 &exts,
             );
         }
+        d = match &req.current_dir {
+            Some(dir) => d.set_directory(dir),
+            None => d.set_directory(crate::install::home()),
+        };
         let path = d
             .blocking_save_file()
             .and_then(|p| p.into_path().ok())

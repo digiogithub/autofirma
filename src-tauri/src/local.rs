@@ -53,6 +53,7 @@ pub async fn pick_files(app: tauri::AppHandle) -> Result<Vec<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
+            .set_directory(crate::install::home())
             .blocking_pick_files()
             .unwrap_or_default()
             .into_iter()
@@ -69,6 +70,7 @@ pub async fn pick_file(app: tauri::AppHandle) -> Result<Option<String>, String> 
     tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
+            .set_directory(crate::install::home())
             .blocking_pick_file()
             .and_then(|p| p.into_path().ok())
             .map(|p| p.display().to_string())
